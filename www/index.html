@@ -1193,7 +1193,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = '2.7.5';
+      const APP_VERSION = '2.7.6';
 
       // =========================================================================
       // 1. CRISP DARK-FANTASY SVG ICONS
@@ -2973,7 +2973,7 @@
         if (!resetConfirm) { resetConfirm = true; syncSettingsUI(); return; }
         save = JSON.parse(JSON.stringify(DEFAULT_SAVE));
         persistSave(); resetConfirm = false; syncSettingsUI(); Sound.syncAmbient();
-        renderMainMenu(); showToast('Tüm kayıt sıfırlandı!');
+        renderMainMenu(); showToast(L('Tüm kayıt sıfırlandı!', 'All save data reset!'));
       };
 
       // Auto-pause when tab/app moves to background
@@ -2995,7 +2995,7 @@
           }
           const now = Date.now();
           if (now - lastBackMs < 1800) window.Capacitor.Plugins.App.exitApp();
-          else { lastBackMs = now; showToast('Çıkmak için tekrar geri tuşuna bas'); }
+          else { lastBackMs = now; showToast(L('Çıkmak için tekrar geri tuşuna bas', 'Press back again to exit')); }
         });
       }
 
@@ -3038,7 +3038,7 @@
           btn.innerHTML = `<span class="biome-swatch" style="background:${b.swatch}"></span><span>${b.name}</span>${meta}`;
           btn.onclick = () => {
             if (!owned) {
-              showToast(`${b.name} için: ${rule ? rule.questLabel(save.stats) : 'Önceki haritayı bitir!'}`);
+              showToast(L(`${b.name} için: ${rule ? rule.questLabel(save.stats) : 'Önceki haritayı bitir!'}`, `To unlock ${b.name}: ${rule ? rule.questLabel(save.stats) : 'Clear previous map!'}`));
               return;
             }
             save.selectedBiome = b.id; persistSave(); renderMainMenu();
@@ -3065,7 +3065,7 @@
           btn.className = `diff-btn ${save.difficulty === df.id ? 'active' : ''} ${locked ? 'locked' : ''}`;
           btn.innerHTML = `<span>${locked ? '🔒 ' : ''}${df.name}</span><small>${locked ? df.lockText : df.sub}</small>`;
           btn.onclick = () => {
-            if (locked) { showToast('Kâbus modu için Zor zorlukta 1 harita bitir!'); return; }
+            if (locked) { showToast(L('Kâbus modu için Zor zorlukta 1 harita bitir!', 'Clear 1 map on Hard to unlock Nightmare!')); return; }
             save.difficulty = df.id; persistSave(); renderMainMenu();
           };
           ui.diffBar.appendChild(btn);
@@ -3107,7 +3107,7 @@
                 btn.style.fontSize = '0.7rem';
                 btn.style.opacity = '0.78';
                 btn.innerHTML = `🔒 ${ch.req.label(save.stats)}`;
-                card.onclick = () => showToast(`${ch.name} için önce: ${ch.req.label(save.stats)} (sonra ${ch.cost} Kristal)`);
+                card.onclick = () => showToast(L(`${ch.name} için önce: ${ch.req.label(save.stats)} (sonra ${ch.cost} Kristal)`, `First complete: ${ch.req.label(save.stats)} (then ${ch.cost} Crystals)`));
               } else {
                 btn.className = 'btn-buy-crystal';
                 btn.disabled = save.crystals < ch.cost;
@@ -3120,7 +3120,7 @@
                   if (!save.unlockedWeapons.includes(ch.startWeapon)) save.unlockedWeapons.push(ch.startWeapon);
                   save.selectedChar = ch.id;
                   persistSave(); Sound.init(); Sound.play('buy');
-                  showToast(`${ch.name} açıldı!`); renderMainMenu();
+                  showToast(L(`${ch.name} açıldı!`, `${ch.name} unlocked!`)); renderMainMenu();
                 };
               }
               card.appendChild(btn);
@@ -3251,7 +3251,7 @@
                 btn.onclick = () => {
                   if (save.crystals < bk.cost) return;
                   save.crystals -= bk.cost; save.unlockedBooks.push(bk.id); persistSave();
-                  Sound.init(); Sound.play('buy'); showToast(`${bk.name} havuza eklendi!`); renderMainMenu();
+                  Sound.init(); Sound.play('buy'); showToast(L(`${bk.name} havuza eklendi!`, `${bk.name} unlocked!`)); renderMainMenu();
                 };
                 row.appendChild(btn);
               }
@@ -3459,9 +3459,9 @@
         addShake(12);
         const pwr = getStagePower();
         if (game.mode === 'story') {
-          showBanner(`AŞAMA ${game.stage} / ${STAGE_COUNT}`, `Düşmanlar ve Boss artık ${pwr}x daha güçlü!`, 4.0);
+          showBanner(L(`AŞAMA ${game.stage} / ${STAGE_COUNT}`, `STAGE ${game.stage} / ${STAGE_COUNT}`), L(`Düşmanlar ve Boss artık ${pwr}x daha güçlü!`, `Enemies & Boss are now ${pwr}x stronger!`), 4.0);
         } else {
-          showBanner(`SONSUZ DÖNGÜ ${game.stage}`, `Karanlık derinleşti — Düşman gücü ${pwr}x!`, 4.0);
+          showBanner(L(`SONSUZ DÖNGÜ ${game.stage}`, `ENDLESS LOOP ${game.stage}`), L(`Karanlık derinleşti — Düşman gücü ${pwr}x!`, `Darkness deepens — Enemy power ${pwr}x!`), 4.0);
         }
         updateHUD(true);
       }
@@ -3743,7 +3743,7 @@
           for (let i = 0; i < game.gems.length; i++) game.gems[i].mag = true;
           Sound.play('magnet');
           game.effects.push({ type: 'ring', x: game.player.x, y: game.player.y, r: 0, maxR: 420, color: '#38bdf8', life: 0.45, maxLife: 0.45 });
-          showToast('Haritadaki tüm Altın, Kristal ve XP çekiliyor!');
+          showToast(L('Haritadaki tüm Altın, Kristal ve XP çekiliyor!', 'Pulling all Gold, Crystals & XP on the map!'));
 
           // Activate Portal at Ritual Area (bossSpawned = false so Portal renders & triggers!)
           game.bossSpawned = false;
@@ -3751,11 +3751,11 @@
           const pa = Math.random() * Math.PI * 2;
           game.ritual = { x: game.player.x + Math.cos(pa) * 230, y: game.player.y + Math.sin(pa) * 230, r: 82, progress: 0, triggered: false };
           game.stageCleared = true;
-          const nextLabel = game.mode === 'story' ? `AŞAMA ${game.stage + 1}/${STAGE_COUNT}` : `SONSUZ DÖNGÜ ${game.stage + 1}`;
+          const nextLabel = game.mode === 'story' ? `${L('AŞAMA', 'STAGE')} ${game.stage + 1}/${STAGE_COUNT}` : `${L('SONSUZ DÖNGÜ', 'ENDLESS LOOP')} ${game.stage + 1}`;
           const nextMult = game.mode === 'story' ? Math.pow(STAGE_POWER, game.stage) : Math.pow(ENDLESS_POWER, game.stage);
-          ui.stageClearBanner.textContent = `🌀 BOSS YENİLDİ! ${nextLabel} (${nextMult}x güç) için Ayin Portalına gir!`;
+          ui.stageClearBanner.textContent = L(`🌀 BOSS YENİLDİ! ${nextLabel} (${nextMult}x güç) için Ayin Portalına gir!`, `🌀 BOSS DEFEATED! Enter the Ritual Portal for ${nextLabel} (${nextMult}x power)!`);
           ui.stageClearBanner.classList.add('show');
-          showBanner(`AŞAMA ${game.stage} TEMİZLENDİ! (+${bossCry} Kristal)`, `Ayin alanındaki portaldan ${nextLabel} aşamasına geç!`, 4.5);
+          showBanner(L(`AŞAMA ${game.stage} TEMİZLENDİ! (+${bossCry} Kristal)`, `STAGE ${game.stage} CLEARED! (+${bossCry} Crystals)`), L(`Ayin alanındaki portaldan ${nextLabel} aşamasına geç!`, `Enter the Ritual Portal to advance to ${nextLabel}!`), 4.5);
           return;
         }
 
@@ -3765,7 +3765,7 @@
           save.stats.miniBossKills++;
           Sound.play('crystal');
           Haptic.pulse('medium');
-          showToast(`${enemy.name} yok edildi!`);
+          showToast(L(`${enemy.name} yok edildi!`, `${enemy.name} defeated!`));
           const cryCount = Math.max(1, Math.round(2 * game.diff.reward));
           for (let i = 0; i < cryCount; i++) {
             game.gems.push({ type: 'crystal', x: enemy.x + (Math.random() - 0.5) * 45, y: enemy.y + (Math.random() - 0.5) * 45, val: 1, mag: false });
@@ -3787,7 +3787,7 @@
           const bKey = bKeys[Math.floor(Math.random() * bKeys.length)];
           const bDef = TEMP_BUFF_DEFS[bKey];
           game.buffDrops.push({ x: enemy.x, y: enemy.y, r: 19, kind: bKey, life: 32, pulse: 0 });
-          showToast(`${bDef.icon} ${bDef.name} küresi düştü! Üstünden geçerek kullan!`);
+          showToast(L(`${bDef.icon} ${bDef.name} küresi düştü! Üstünden geçerek kullan!`, `${bDef.icon} ${bDef.name} orb dropped! Walk over to activate!`));
         }
 
         const stageXpMult = 1 + (game.stage - 1) * 0.65;
@@ -3827,7 +3827,7 @@
             Haptic.pulse('heavy');
             game.effects.push({ type: 'ring', x: p.x, y: p.y, r: 0, maxR: 220, color: '#f97316', life: 0.45, maxLife: 0.45 });
             spawnParticles(p.x, p.y, '#fb923c', 26, 220);
-            showToast('ANKA KÜLÜ DEVREYE GİRDİ! Dirildin!');
+            showToast(L('ANKA KÜLÜ DEVREYE GİRDİ! Dirildin!', 'PHOENIX EMBER ACTIVATED! You revived!'));
             return;
           }
           p.hp = 0; triggerEndScreen(false);
@@ -3839,7 +3839,7 @@
         const isFirst = tier === 1;
         const pwr = getStagePower();
         const mb = {
-          name: (isFirst ? 'KADİM KEMİK MUHAFIZI' : 'CEHENNEM CELLADI') + (game.stage > 1 ? ` (AŞAMA ${game.stage})` : ''),
+          name: (isFirst ? L('KADİM KEMİK MUHAFIZI', 'ANCIENT BONE WARDEN') : L('CEHENNEM CELLADI', 'INFERNAL EXECUTIONER')) + (game.stage > 1 ? ` (${L('AŞAMA', 'STAGE')} ${game.stage})` : ''),
           x: p.x + Math.cos(ang) * dist, y: p.y + Math.sin(ang) * dist,
           r: isFirst ? 30 : 34,
           hp: Math.round((isFirst ? 1800 : 3600) * pwr * game.diff.hp),
@@ -3857,7 +3857,7 @@
         ui.miniBossBarFill.style.width = '100%';
         ui.miniBossBarUnit.style.display = 'flex';
         Sound.play('horn'); Haptic.pulse('heavy'); addShake(10);
-        showBanner('⚠ MİNİ BOSS BELİRDİ!', `${mb.name} haritaya indi — Kristal için onu yok et!`, 3.8, true);
+        showBanner(L('⚠ MİNİ BOSS BELİRDİ!', '⚠ MINI-BOSS APPEARED!'), L(`${mb.name} haritaya indi — Kristal için onu yok et!`, `${mb.name} entered the arena — Defeat it for Crystals!`), 3.8, true);
       }
 
       function spawnEnemy(forceKey = null) {
@@ -3910,7 +3910,7 @@
       function spawnMagnet() {
         const p = game.player, a = Math.random() * Math.PI * 2, d = 250 + Math.random() * 200;
         game.magnets.push({ x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, r: 17, pulse: 0 });
-        showToast('Haritada Rünlü Mıknatıs belirdi!');
+        showToast(L('Haritada Rünlü Mıknatıs belirdi!', 'A Runic Magnet appeared on the map!'));
       }
 
       // SOLID BIOME OBSTACLES (Deterministic infinite-world grid: trees, pillars, crystals, tombstones, basalt)
@@ -3958,7 +3958,7 @@
           if (ob && Math.hypot(x - ob.x, y - ob.y) < ob.r + 36) continue;
           game.pouches.push({ x, y, r: 18, pulse: Math.random() * 6 });
           const pInfo = BIOME_POUCHES[game.biome.id] || BIOME_POUCHES.forest;
-          showToast(`Haritada ${pInfo.name} belirdi! (+1 Kristal)`);
+          showToast(L(`Haritada ${pInfo.name} belirdi! (+1 Kristal)`, `${pInfo.name} appeared on the map! (+1 Crystal)`));
           return;
         }
       }
@@ -3988,7 +3988,7 @@
         const pwr = getStagePower();
         const bDef = BIOME_BOSSES[game.biome.id] || BIOME_BOSSES.forest;
         const idx = Math.min(game.stage - 1, bDef.names.length - 1);
-        const bossName = bDef.names[idx] + (game.mode === 'endless' ? ` (DÖNGÜ ${game.stage})` : ` • AŞAMA ${game.stage}`);
+        const bossName = bDef.names[idx] + (game.mode === 'endless' ? ` (${L('DÖNGÜ', 'LOOP')} ${game.stage})` : ` • ${L('AŞAMA', 'STAGE')} ${game.stage}`);
         const bossAccent = bDef.accent[idx] || '#dc2626';
         const bossType = (bDef.types && bDef.types[idx]) || 'dark_lord';
         const bossSprite = (bDef.sprites && bDef.sprites[idx]) || 'boss_darklord';
@@ -4009,7 +4009,7 @@
         ui.finalBossName.textContent = bossName;
         ui.finalBossBarUnit.style.display = 'flex'; ui.finalBossBarFill.style.width = '100%';
         Sound.play('boss'); Haptic.pulse('heavy'); addShake(14);
-        showBanner(early ? `AYİN TAMAMLANDI: ${bossName}` : `${bossName} UYANDI`, `Güç Çarpanı: ${pwr}x — Kırmızı alanlardan kaç!`, 4);
+        showBanner(early ? `${L('AYİN TAMAMLANDI', 'RITUAL COMPLETE')}: ${bossName}` : `${bossName} ${L('UYANDI', 'AWAKENS')}`, L(`Güç Çarpanı: ${pwr}x — Kırmızı alanlardan kaç!`, `Power Multiplier: ${pwr}x — Dodge red zones!`), 4);
       }
 
       function findNearest(count, maxD = 520) {
@@ -4268,7 +4268,7 @@
           btn.onclick = () => {
             b.apply(game.stats, game.player, val);
             Sound.play('buy'); Haptic.pulse('light');
-            showToast(`${b.name} (${rar.name}) kutsaması alındı!`);
+            showToast(L(`${b.name} (${rar.name}) kutsaması alındı!`, `${b.name} (${rar.name}) blessing granted!`));
             ui.shrineScreen.classList.remove('active');
             game.state = 'playing';
           };
@@ -4362,7 +4362,7 @@
             spawnParticles(mx, my, '#facc15', 24, 170);
             game.effects.push({ type: 'ring', x: mx, y: my, r: 0, maxR: 90, color: '#f59e0b', life: 0.38, maxLife: 0.38 });
             Sound.play('buy'); Sound.play('vanish'); Haptic.pulse('light');
-            showToast(`${it.name} alındı — Gezgin Satıcı duman olup kayboldu!`);
+            showToast(L(`${it.name} alındı — Gezgin Satıcı duman olup kayboldu!`, `Bought ${it.name} — Merchant vanished in smoke!`));
             ui.merchantScreen.classList.remove('active');
             game.state = 'playing';
           };
@@ -4527,12 +4527,12 @@
         const sw2T = game.mode === 'endless' ? 200 : 240;
         if (!game.swarm1 && !game.bossSpawned && !game.stageCleared && game.stageElapsed >= sw1T) {
           game.swarm1 = true; game.swarmTimer = 25; Sound.play('horn'); Haptic.pulse('medium');
-          showBanner(`SÜRÜ DALGASI (AŞAMA ${game.stage})`, 'Yaratıklar her yönden akın ediyor!', 3.5);
+          showBanner(`${L('SÜRÜ DALGASI', 'SWARM WAVE')} (${L('AŞAMA', 'STAGE')} ${game.stage})`, L('Yaratıklar her yönden akın ediyor!', 'Monsters are swarming from all sides!'), 3.5);
           ui.swarmOverlay.classList.add('active');
         }
         if (!game.swarm2 && !game.bossSpawned && !game.stageCleared && game.stageElapsed >= sw2T) {
           game.swarm2 = true; game.swarmTimer = 25; Sound.play('horn'); Haptic.pulse('heavy');
-          showBanner(`BÜYÜK SÜRÜ DALGASI (AŞAMA ${game.stage})`, 'Karanlık ordular taarruza geçti — hayatta kal!', 3.5);
+          showBanner(`${L('BÜYÜK SÜRÜ DALGASI', 'MASSIVE SWARM')} (${L('AŞAMA', 'STAGE')} ${game.stage})`, L('Karanlık ordular taarruza geçti — hayatta kal!', 'Dark legions are charging — survive!'), 3.5);
           ui.swarmOverlay.classList.add('active');
         }
         if (game.swarmTimer > 0) {
@@ -4648,7 +4648,7 @@
           const activeShrines = game.shrines.filter(sh => !sh.used).length;
           if (activeShrines < 5 && spawnShrineInState(game, 460, 950)) {
             const shInfo = BIOME_SHRINES[game.biome.id] || BIOME_SHRINES.forest;
-            showToast(`Haritada ${shInfo.name} belirdi!`);
+            showToast(L(`Haritada ${shInfo.name} belirdi!`, `${shInfo.name} appeared on the map!`));
           }
         }
         if (!game.stageCleared && game.stageElapsed >= game.nextChestTime) {
@@ -4768,7 +4768,7 @@
             game.magnets.splice(i, 1); Sound.play('magnet'); Haptic.pulse('light');
             game.effects.push({ type: 'ring', x: p.x, y: p.y, r: 0, maxR: 340, color: '#38bdf8', life: 0.4, maxLife: 0.4 });
             for (const g of game.gems) if (g.type === 'xp') g.mag = true;
-            showToast('Tüm XP taşları çekiliyor!');
+            showToast(L('Tüm XP taşları çekiliyor!', 'Pulling all XP gems!'));
           }
         }
 
@@ -4781,7 +4781,7 @@
             Sound.play('crystal'); Haptic.pulse('light');
             game.effects.push({ type: 'ring', x: pc.x, y: pc.y, r: 0, maxR: 75, color: '#e879f9', life: 0.36, maxLife: 0.36 });
             spawnParticles(pc.x, pc.y, '#e879f9', 14, 130);
-            addFloat(p.x, p.y - 26, '+1 Kristal', '#e879f9', 15);
+            addFloat(p.x, p.y - 26, `+1 ${L('Kristal', 'Crystal')}`, '#e879f9', 15);
           }
         }
 
@@ -5029,7 +5029,7 @@
               if (Math.random() < 0.45) spawnParticles(p.x, p.y, g.color || '#38bdf8', 2, 60);
               if (p.xp >= p.xpToNext) { p.xp -= p.xpToNext; p.level++; p.xpToNext = Math.round(p.xpToNext * 1.28 + 12); openLevelUp(); }
             } else if (g.type === 'gold') { game.gold += g.val; save.stats.totalGold += g.val; if (game.bounty && game.bounty.kind === 'gold') game.bounty.cur += g.val; Sound.play('gold'); spawnParticles(p.x, p.y, '#fde047', 3, 75); }
-            else if (g.type === 'crystal') { game.runCrystals += g.val; save.stats.crystalsEarned += g.val; Sound.play('crystal'); spawnParticles(p.x, p.y, '#e879f9', 8, 120); addFloat(p.x, p.y - 24, `+${g.val} Kristal`, '#e879f9', 14); }
+            else if (g.type === 'crystal') { game.runCrystals += g.val; save.stats.crystalsEarned += g.val; Sound.play('crystal'); spawnParticles(p.x, p.y, '#e879f9', 8, 120); addFloat(p.x, p.y - 24, `+${g.val} ${L('Kristal', 'Crystal')}`, '#e879f9', 14); }
             game.gems.splice(i, 1);
           }
         }
@@ -5085,7 +5085,7 @@
           b.speed *= 1.22;
           Sound.play('boss'); Haptic.pulse('heavy'); addShake(12);
           game.effects.push({ type: 'ring', x: b.x, y: b.y, r: 0, maxR: 260, color: '#ef4444', life: 0.45, maxLife: 0.45 });
-          showToast(`🔥 ${b.name} ÖFKELENDİ! Saldırılar hızlandı!`);
+          showToast(L(`🔥 ${b.name} ÖFKELENDİ! Saldırılar hızlandı!`, `🔥 ${b.name} ENRAGED! Attacks accelerated!`));
         }
 
         // Delayed 2nd offset spiral ring when enraged
@@ -5131,14 +5131,14 @@
                   const a = baseA + k * 0.24;
                   game.enemyProjectiles.push({ x: b.x, y: b.y, vx: Math.cos(a) * 235, vy: Math.sin(a) * 235, r: 9, dmg: Math.round(b.dmg * 0.6), color: '#84cc16', life: 2.8 });
                 }
-                addFloat(b.x, b.y - b.r - 12, 'ZEHİR SPORLARI!', '#4ade80', 13);
+                addFloat(b.x, b.y - b.r - 12, L('ZEHİR SPORLARI!', 'VENOM SPORES!'), '#4ade80', 13);
                 b.attackTimer = 2.0 * cdMult;
               } else if (b.bossType === 'temple_sun' || (b.bossType === 'dark_lord' && b.enraged)) {
                 // DÖNEN GÜNEŞ / KARANLIK LAZER IŞINI (4 kollu)
                 b.state = 'telegraph_beam';
                 b.stateTimer = b.enraged ? 0.72 : 0.85;
                 b.beamAngle = Math.atan2(dy, dx) + 0.35;
-                addFloat(b.x, b.y - b.r - 12, b.bossType === 'temple_sun' ? 'GÜNEŞ IŞINI!' : 'KARANLIK IŞIN!', b.accent, 13);
+                addFloat(b.x, b.y - b.r - 12, b.bossType === 'temple_sun' ? L('GÜNEŞ IŞINI!', 'SOLAR BEAM!') : L('KARANLIK IŞIN!', 'DARK BEAM!'), b.accent, 13);
               } else if (b.bossType === 'ruins_astral') {
                 // ASTRAL IŞINLANMA + 8'Lİ KRİSTAL PATLAMASI
                 const ba = Math.atan2(p.y - b.y, p.x - b.x) + (Math.random() - 0.5) * 1.4;
@@ -5146,7 +5146,7 @@
                 b.blinkY = p.y + Math.sin(ba) * 185;
                 b.state = 'telegraph_blink';
                 b.stateTimer = b.enraged ? 0.58 : 0.72;
-                addFloat(b.x, b.y - b.r - 12, 'ASTRAL IŞINLANMA!', '#c084fc', 13);
+                addFloat(b.x, b.y - b.r - 12, L('ASTRAL IŞINLANMA!', 'ASTRAL BLINK!'), '#c084fc', 13);
               } else if (b.bossType === 'graveyard_necro') {
                 // RUH KÜRELERİ (Güdümlü) + İSKELET ÇAĞIRMA
                 const orbs = b.enraged ? 5 : 4;
@@ -5155,7 +5155,7 @@
                   game.enemyProjectiles.push({ x: b.x, y: b.y, vx: Math.cos(a) * 175, vy: Math.sin(a) * 175, r: 10, dmg: Math.round(b.dmg * 0.65), color: '#22d3ee', life: 3.4, homing: 1.55 });
                 }
                 for (let k = 0; k < 2; k++) spawnEnemy('skeleton');
-                addFloat(b.x, b.y - b.r - 12, 'RUH SÜRÜSÜ!', '#22d3ee', 13);
+                addFloat(b.x, b.y - b.r - 12, L('RUH SÜRÜSÜ!', 'SOUL SWARM!'), '#22d3ee', 13);
                 b.attackTimer = 2.1 * cdMult;
               } else if (b.bossType === 'volcano_magma') {
                 // VOLKANİK METEOR YAĞMURU + LAV HAVUZU
@@ -5168,7 +5168,7 @@
                 }
                 game.bossPools.push({ x: b.x, y: b.y, r: 75, dmg: Math.round(b.dmg * 0.45), color: '#f97316', life: 5.0, maxLife: 5.0, tick: 0.4 });
                 Sound.play('meteor');
-                addFloat(b.x, b.y - b.r - 12, 'METEOR YAĞMURU!', '#fb923c', 13);
+                addFloat(b.x, b.y - b.r - 12, L('METEOR YAĞMURU!', 'METEOR RAIN!'), '#fb923c', 13);
                 b.attackTimer = 2.0 * cdMult;
               } else {
                 // Dark Lord default signature: Shadow Barrage
@@ -6121,9 +6121,9 @@
         ui.hud.style.display = 'block';
         updateSlotsHUD(); updateHUD();
         if (game.mode === 'story') {
-          showBanner(`${game.biome.name.toUpperCase()} — AŞAMA 1/${STAGE_COUNT}`, `${game.diff.name} Zorluk • Hayatta kal ve Boss'u devir!`, 3.2);
+          showBanner(`${game.biome.name.toUpperCase()} — ${L('AŞAMA', 'STAGE')} 1/${STAGE_COUNT}`, L(`${game.diff.name} Zorluk • Hayatta kal ve Boss'u devir!`, `${game.diff.name} Difficulty • Survive and defeat the Boss!`), 3.2);
         } else {
-          showBanner(`${game.biome.name.toUpperCase()} — SONSUZ MOD`, `${game.diff.name} Zorluk • Ne kadar dayanabilirsin?`, 3.2);
+          showBanner(`${game.biome.name.toUpperCase()} — ${L('SONSUZ MOD', 'ENDLESS MODE')}`, L(`${game.diff.name} Zorluk • Ne kadar dayanabilirsin?`, `${game.diff.name} Difficulty • How long can you survive?`), 3.2);
         }
       }
 
