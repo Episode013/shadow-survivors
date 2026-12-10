@@ -314,10 +314,11 @@
       padding: 16px 15px;
       box-shadow: 0 26px 65px rgba(0, 0, 0, 0.9), inset 0 0 28px rgba(198, 154, 82, 0.08);
       text-align: center;
-      max-height: 95vh;
+      max-height: 92vh;
       display: flex;
       flex-direction: column;
       position: relative;
+      overflow: hidden;
     }
 
     .modal-card.wide-menu { max-width: 780px; }
@@ -728,10 +729,15 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       text-align: left;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 4px;
     }
     .setting-row {
+      flex-shrink: 0;
       background: rgba(15, 20, 29, 0.9);
       border: 1px solid rgba(198, 154, 82, 0.25);
       border-radius: 7px;
@@ -1145,7 +1151,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = '2.3.1';
+      const APP_VERSION = '2.3.2';
 
       // =========================================================================
       // 1. CRISP DARK-FANTASY SVG ICONS
