@@ -1174,7 +1174,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = '2.7.0';
+      const APP_VERSION = '2.7.1';
 
       // =========================================================================
       // 1. CRISP DARK-FANTASY SVG ICONS
@@ -1325,10 +1325,10 @@
       // Sıralı harita açma kuralları: Önceki harita 3/3 VEYA özel görev!
       const BIOME_UNLOCKS = {
         forest:    { prev: null,        questLabel: () => '', checkQuest: () => true },
-        temple:    { prev: 'forest',    questLabel: (st) => `Orman 3/3 veya İskelet ${(st.killsByType.skeleton || 0)}/2000`, checkQuest: (st) => (st.killsByType.skeleton || 0) >= 2000 },
-        ruins:     { prev: 'temple',    questLabel: (st) => `Tapınak 3/3 veya Örümcek ${(st.killsByType.spider || 0)}/2000`, checkQuest: (st) => (st.killsByType.spider || 0) >= 2000 },
-        graveyard: { prev: 'ruins',     questLabel: (st) => `Harabeler 3/3 veya Hayalet ${(st.killsByType.wraith || 0)}/2000`, checkQuest: (st) => (st.killsByType.wraith || 0) >= 2000 },
-        volcano:   { prev: 'graveyard', questLabel: (st) => `Mezarlık 3/3 veya 30 Boss (${st.bossKills || 0}/30)`, checkQuest: (st) => (st.bossKills || 0) >= 30 }
+        temple:    { prev: 'forest',    questLabel: (st) => L(`Orman 3/3 veya İskelet ${(st.killsByType.skeleton || 0)}/2000`, `Forest 3/3 or Skeletons ${(st.killsByType.skeleton || 0)}/2000`), checkQuest: (st) => (st.killsByType.skeleton || 0) >= 2000 },
+        ruins:     { prev: 'temple',    questLabel: (st) => L(`Tapınak 3/3 veya Örümcek ${(st.killsByType.spider || 0)}/2000`, `Temple 3/3 or Spiders ${(st.killsByType.spider || 0)}/2000`), checkQuest: (st) => (st.killsByType.spider || 0) >= 2000 },
+        graveyard: { prev: 'ruins',     questLabel: (st) => L(`Harabeler 3/3 veya Hayalet ${(st.killsByType.wraith || 0)}/2000`, `Ruins 3/3 or Wraiths ${(st.killsByType.wraith || 0)}/2000`), checkQuest: (st) => (st.killsByType.wraith || 0) >= 2000 },
+        volcano:   { prev: 'graveyard', questLabel: (st) => L(`Mezarlık 3/3 veya 30 Boss (${st.bossKills || 0}/30)`, `Graveyard 3/3 or 30 Bosses (${st.bossKills || 0}/30)`), checkQuest: (st) => (st.bossKills || 0) >= 30 }
       };
 
       function isBiomeUnlocked(id) {
@@ -1359,14 +1359,14 @@
 
       const CHARACTERS = [
         { id: 'shadow', name: 'Gölge Avcısı', race: 'İnsan', startWeapon: 'dagger', cost: 0, runeColor: '#38bdf8', desc: 'Dengeli gölge suikastçısı. +%8 Hareket Hızı.', req: null, apply: (s) => { s.moveSpeed *= 1.08; } },
-        { id: 'pyro', name: 'Kızıl Büyücü', race: 'Yüksek Elf', startWeapon: 'fireball', cost: 20, runeColor: '#f97316', desc: '+%16 Tüm Silah Hasarı & +%10 Alan.', req: { label: (st) => `İskelet ${(st.killsByType.skeleton || 0)}/300`, check: (st) => (st.killsByType.skeleton || 0) >= 300 }, apply: (s) => { s.damageMult += 0.16; s.areaMult += 0.10; } },
-        { id: 'dwarf', name: 'Demir Rün Ustası', race: 'Cüce', startWeapon: 'axe', cost: 25, runeColor: '#38bdf8', desc: '+40 Maks Can & +4 Zırh.', req: { label: (st) => `Golem ${(st.killsByType.golem || 0)}/150`, check: (st) => (st.killsByType.golem || 0) >= 150 }, apply: (s, p) => { p.maxHp += 40; p.hp += 40; s.armor += 4; } },
-        { id: 'knight', name: 'Lanetli Şövalye', race: 'Kadim Hortlak', startWeapon: 'scythe', cost: 30, runeColor: '#a855f7', desc: '+%18 Alan & +2 Zırh.', req: { label: (st) => `Örümcek ${(st.killsByType.spider || 0)}/500`, check: (st) => (st.killsByType.spider || 0) >= 500 }, apply: (s) => { s.areaMult += 0.18; s.armor += 2; } },
-        { id: 'vampire', name: 'Kan Gezgini', race: 'Vampir', startWeapon: 'whip', cost: 35, runeColor: '#ef4444', desc: '+%9 Can Çalma & +%10 Hız.', req: { label: (st) => `Yarasa ${(st.killsByType.bat || 0)}/400`, check: (st) => (st.killsByType.bat || 0) >= 400 }, apply: (s) => { s.lifesteal += 0.09; s.moveSpeed *= 1.10; } },
-        { id: 'monk', name: 'Yıldırım Keşişi', race: 'Yarı-İblis', startWeapon: 'lightning', cost: 40, runeColor: '#38bdf8', desc: '+%15 Saldırı Hızı & +%12 Kritik.', req: { label: (st) => `Kurt ${(st.killsByType.wolf || 0)}/300`, check: (st) => (st.killsByType.wolf || 0) >= 300 }, apply: (s) => { s.attackSpeed += 0.15; s.critChance += 0.12; } },
-        { id: 'necro', name: 'Kemik Çağırıcı', race: 'Ölü Büyücü', startWeapon: 'bone', cost: 45, runeColor: '#a3e635', desc: '+%25 XP Kazancı & +%10 Hasar.', req: { label: (st) => `Hayalet ${(st.killsByType.wraith || 0)}/400`, check: (st) => (st.killsByType.wraith || 0) >= 400 }, apply: (s) => { s.xpMult += 0.25; s.damageMult += 0.10; } },
-        { id: 'ranger', name: 'Ay Okçusu', race: 'Orman Elfi', startWeapon: 'arrows', cost: 50, runeColor: '#c4b5fd', desc: '+1 Ekstra Mermi & +%10 Hareket Hızı.', req: { label: (st) => `Rün Gözü ${(st.killsByType.rune_eye || 0)}/250`, check: (st) => (st.killsByType.rune_eye || 0) >= 250 }, apply: (s) => { s.bonusProj += 1; s.moveSpeed *= 1.10; } },
-        { id: 'paladin', name: 'Işık Paladini', race: 'Kutsal İnsan', startWeapon: 'hammer', cost: 55, runeColor: '#facc15', desc: '+30 Can, +%6 Kaçınma & +1 Can/sn.', req: { label: (st) => `Boss ${st.bossKills || 0}/10`, check: (st) => (st.bossKills || 0) >= 10 }, apply: (s, p) => { p.maxHp += 30; p.hp += 30; s.dodge += 0.06; s.regen += 1; } }
+        { id: 'pyro', name: 'Kızıl Büyücü', race: 'Yüksek Elf', startWeapon: 'fireball', cost: 20, runeColor: '#f97316', desc: '+%16 Tüm Silah Hasarı & +%10 Alan.', req: { label: (st) => `${L('İskelet', 'Skeletons')} ${(st.killsByType.skeleton || 0)}/300`, check: (st) => (st.killsByType.skeleton || 0) >= 300 }, apply: (s) => { s.damageMult += 0.16; s.areaMult += 0.10; } },
+        { id: 'dwarf', name: 'Demir Rün Ustası', race: 'Cüce', startWeapon: 'axe', cost: 25, runeColor: '#38bdf8', desc: '+40 Maks Can & +4 Zırh.', req: { label: (st) => `${L('Golem', 'Golems')} ${(st.killsByType.golem || 0)}/150`, check: (st) => (st.killsByType.golem || 0) >= 150 }, apply: (s, p) => { p.maxHp += 40; p.hp += 40; s.armor += 4; } },
+        { id: 'knight', name: 'Lanetli Şövalye', race: 'Kadim Hortlak', startWeapon: 'scythe', cost: 30, runeColor: '#a855f7', desc: '+%18 Alan & +2 Zırh.', req: { label: (st) => `${L('Örümcek', 'Spiders')} ${(st.killsByType.spider || 0)}/500`, check: (st) => (st.killsByType.spider || 0) >= 500 }, apply: (s) => { s.areaMult += 0.18; s.armor += 2; } },
+        { id: 'vampire', name: 'Kan Gezgini', race: 'Vampir', startWeapon: 'whip', cost: 35, runeColor: '#ef4444', desc: '+%9 Can Çalma & +%10 Hız.', req: { label: (st) => `${L('Yarasa', 'Bats')} ${(st.killsByType.bat || 0)}/400`, check: (st) => (st.killsByType.bat || 0) >= 400 }, apply: (s) => { s.lifesteal += 0.09; s.moveSpeed *= 1.10; } },
+        { id: 'monk', name: 'Yıldırım Keşişi', race: 'Yarı-İblis', startWeapon: 'lightning', cost: 40, runeColor: '#38bdf8', desc: '+%15 Saldırı Hızı & +%12 Kritik.', req: { label: (st) => `${L('Kurt', 'Wolves')} ${(st.killsByType.wolf || 0)}/300`, check: (st) => (st.killsByType.wolf || 0) >= 300 }, apply: (s) => { s.attackSpeed += 0.15; s.critChance += 0.12; } },
+        { id: 'necro', name: 'Kemik Çağırıcı', race: 'Ölü Büyücü', startWeapon: 'bone', cost: 45, runeColor: '#a3e635', desc: '+%25 XP Kazancı & +%10 Hasar.', req: { label: (st) => `${L('Hayalet', 'Wraiths')} ${(st.killsByType.wraith || 0)}/400`, check: (st) => (st.killsByType.wraith || 0) >= 400 }, apply: (s) => { s.xpMult += 0.25; s.damageMult += 0.10; } },
+        { id: 'ranger', name: 'Ay Okçusu', race: 'Orman Elfi', startWeapon: 'arrows', cost: 50, runeColor: '#c4b5fd', desc: '+1 Ekstra Mermi & +%10 Hareket Hızı.', req: { label: (st) => `${L('Rün Gözü', 'Rune Eyes')} ${(st.killsByType.rune_eye || 0)}/250`, check: (st) => (st.killsByType.rune_eye || 0) >= 250 }, apply: (s) => { s.bonusProj += 1; s.moveSpeed *= 1.10; } },
+        { id: 'paladin', name: 'Işık Paladini', race: 'Kutsal İnsan', startWeapon: 'hammer', cost: 55, runeColor: '#facc15', desc: '+30 Can, +%6 Kaçınma & +1 Can/sn.', req: { label: (st) => `${L('Boss', 'Bosses')} ${st.bossKills || 0}/10`, check: (st) => (st.bossKills || 0) >= 10 }, apply: (s, p) => { p.maxHp += 30; p.hp += 30; s.dodge += 0.06; s.regen += 1; } }
       ];
 
       const WEAPONS_DEF = {
@@ -2678,8 +2678,155 @@
 
       function getLang() { return save.settings.lang === 'en' ? 'en' : 'tr'; }
       function T() { return I18N[getLang()]; }
+      function L(trStr, enStr) { return getLang() === 'en' ? enStr : trStr; }
+
+      const EN_DATA = {
+        chars: {
+          shadow:  { name: 'Shadow Hunter',   race: 'Human',         desc: 'Balanced shadow assassin. +8% Move Speed.' },
+          pyro:    { name: 'Crimson Mage',    race: 'High Elf',      desc: '+16% All Weapon Damage & +10% Area.' },
+          dwarf:   { name: 'Iron Runemaster', race: 'Dwarf',         desc: '+40 Max HP & +4 Armor.' },
+          knight:  { name: 'Cursed Knight',   race: 'Ancient Wraith',desc: '+18% Area & +2 Armor.' },
+          vampire: { name: 'Blood Walker',    race: 'Vampire',       desc: '+9% Lifesteal & +10% Move Speed.' },
+          monk:    { name: 'Storm Monk',      race: 'Tiefling',      desc: '+15% Attack Speed & +12% Crit Chance.' },
+          necro:   { name: 'Bone Caller',     race: 'Necromancer',   desc: '+25% XP Gain & +10% Damage.' },
+          ranger:  { name: 'Moon Archer',     race: 'Wood Elf',      desc: '+1 Extra Projectile & +10% Move Speed.' },
+          paladin: { name: 'Light Paladin',   race: 'Holy Human',    desc: '+30 Max HP, +6% Dodge & +1 HP/s.' }
+        },
+        weapons: {
+          dagger:    { name: 'Shadow Dagger',     desc: 'Throws rapid shadow daggers with smoke trails.',           up: (l) => `Lv.${l}: +1 Dagger, +22% Damage` },
+          fireball:  { name: 'Fireball',          desc: 'Blazing orb that erupts in a runic fire explosion.',       up: (l) => `Lv.${l}: +28% Damage, +14% Blast Area` },
+          axe:       { name: 'Orbiting Rune Axe', desc: 'Spinning cyan rune battle-axes cleave nearby foes.',       up: (l) => `Lv.${l}: +1 Axe, +22% Damage & Speed` },
+          scythe:    { name: 'Soul Scythe',       desc: 'Sweeps a wide violet phantom-fire crescent slash.',        up: (l) => `Lv.${l}: +30% Damage, +15% Area` },
+          whip:      { name: 'Blood Whip',        desc: 'Lashes enemies on both sides with crimson energy.',        up: (l) => `Lv.${l}: +26% Damage, +16% Reach` },
+          hammer:    { name: 'Holy Hammer',       desc: 'Smashes down from above with a golden shockwave.',         up: (l) => `Lv.${l}: +1 Hammer, +25% Area Damage` },
+          lightning: { name: 'Chain Lightning',   desc: 'Multi-arc electric bolt jumping between enemies.',         up: (l) => `Lv.${l}: +1 Chain, +24% Damage` },
+          frost:     { name: 'Frost Nova',        desc: 'Expanding crystal frost ring damages and slows foes.',     up: (l) => `Lv.${l}: +24% Damage, +16% Area & Slow` },
+          bone:      { name: 'Bone Spear',        desc: 'Piercing venomous bone lances skewer enemy lines.',        up: (l) => `Lv.${l}: +1 Pierce, +24% Damage` },
+          arrows:    { name: 'Moon Bow',          desc: 'Fires a fan of silver starlight moon arrows.',             up: (l) => `Lv.${l}: +1 Arrow, +20% Damage` },
+          meteor:    { name: 'Meteor Rain',       desc: 'Calls scorching meteors down onto marked enemies.',        up: (l) => `Lv.${l}: +1 Meteor, +26% Damage` },
+          aura:      { name: 'Curse Aura',        desc: 'Deals continuous toxic damage to nearby enemies.',         up: (l) => `Lv.${l}: +22% Damage, +12% Area` }
+        },
+        books: {
+          speed:    { name: 'Tome of Haste',     desc: (v) => `+${v}% Attack Speed` },
+          crit:     { name: 'Tome of Precision', desc: (v) => `+${v}% Crit Chance` },
+          power:    { name: 'Tome of Ruin',      desc: (v) => `+${v}% All Weapon Damage` },
+          fortune:  { name: 'Tome of Luck',      desc: (v) => `+${v}% Luck (Rarer weapons, books & chest loot)` },
+          area:     { name: 'Tome of Expansion', desc: (v) => `+${v}% Weapon & Spell Area` },
+          agility:  { name: 'Tome of Wind',      desc: (v) => `+${v}% Move Speed` },
+          vitality: { name: 'Tome of Vitality',  desc: (v) => `+${v} Max HP & +${(v / 45).toFixed(1)} HP/s` },
+          luck:     { name: 'Tome of Greed',     desc: (v) => `+${v}% Gold & XP Gain` },
+          magnet:   { name: 'Tome of Magnetism', desc: (v) => `+${v}% Pickup Range` },
+          armor:    { name: 'Tome of Stoneskin', desc: (v) => `+${v} Armor` },
+          shadow:   { name: 'Tome of Shadows',   desc: (v) => `+${v}% Dodge Chance` }
+        },
+        relics: {
+          iron_buckler:  { name: 'Iron Buckler Shard',   desc: '+2 Armor & +16 Max HP' },
+          swift_boots:   { name: 'Hunter Boots',         desc: '+9% Move Speed & +20% Pickup Range' },
+          midas_coin:    { name: 'Midas Coin',           desc: '+18% Gold Gain' },
+          vamp_fang:     { name: 'Vampire Fang',         desc: '+6% Lifesteal & +12 Max HP' },
+          chrono_amulet: { name: 'Chrono Amulet',        desc: '+13% Attack Speed' },
+          frost_core:    { name: 'Frost Core',           desc: 'Permanent frost aura slowing nearby enemies' },
+          soul_lantern:  { name: 'Soul Lantern',         desc: '+18% XP Gain & +15% Pickup Range' },
+          titan_gauntlet:{ name: 'Titan Gauntlet',       desc: '+20% Damage & heavy knockback' },
+          assassin_eye:  { name: 'Assassin Eye',         desc: '+12% Crit Chance & +30% Crit Damage' },
+          storm_ring:    { name: 'Storm Ring',           desc: '+1 Extra Projectile/Chain & +8% Attack Speed' },
+          dark_cloak:    { name: 'Shadow Cloak',         desc: '+8% Dodge & +8% Move Speed' },
+          reaper_seal:   { name: 'Reaper Seal',          desc: '5% chance to INSTANTLY EXECUTE non-boss enemies!' },
+          phoenix_ember: { name: 'Phoenix Ember',        desc: 'Revive once on fatal blow with 60% HP & fire nova' },
+          midas_chalice: { name: 'Ancient Midas Chalice',desc: '+30% Gold, +30% XP & +35% Crystal Luck' },
+          dragon_heart:  { name: 'Dragon Heart',         desc: '+45 Max HP, +1.5 HP/s & +14% Damage' }
+        },
+        blessings: {
+          dmg:   { name: 'Rune of Ruin',       desc: (v) => `+${v}% All Weapon Damage` },
+          aspd:  { name: 'Rune of Alacrity',   desc: (v) => `+${v}% Attack Speed` },
+          spd:   { name: 'Rune of Gale',       desc: (v) => `+${v}% Move Speed` },
+          hp:    { name: 'Vitality Blessing',  desc: (v) => `+${v} Max HP & Instant +${v} Heal` },
+          crit:  { name: 'Hawkeye Rune',       desc: (v) => `+${v}% Crit Chance & +${v * 2}% Crit Damage` },
+          armor: { name: 'Stoneguard Rune',    desc: (v) => `+${v} Armor & +${v}% Dodge` },
+          area:  { name: 'Rune of Reach',      desc: (v) => `+${v}% Spell & Weapon Area` },
+          leech: { name: 'Blood Rune',         desc: (v) => `+${v}% Lifesteal & +${(v / 5).toFixed(1)} HP/s` },
+          greed: { name: 'Bounty Rune',        desc: (v) => `+${v}% XP & Gold Gain, +${v}% Pickup Range` },
+          luck:  { name: 'Fortune Rune',       desc: (v) => `+${v}% Luck (Rarer loot & upgrades)` }
+        },
+        rarities: { common: 'Common', rare: 'Rare', epic: 'Epic', legendary: 'Legendary' },
+        achievements: {
+          first_blood: ['First Blood',      'Kill 100 enemies total'],
+          slayer:      ['Slayer',           'Kill 2,000 enemies total'],
+          legion:      ['Legion Breaker',   'Kill 10,000 enemies total'],
+          run_kills:   ['500 in One Night', 'Kill 500 enemies in a single run'],
+          lvl20:       ['Master',           'Reach Level 20 in a single run'],
+          lvl40:       ['Legend',           'Reach Level 40 in a single run'],
+          mini5:       ['Warden Hunter',    'Defeat 5 mini-bosses'],
+          boss1:       ['Lord Slayer',      'Defeat your first boss'],
+          boss10:      ['Boss Hunter',      'Defeat 10 bosses'],
+          stage2:      ['Rising Darkness',  'Clear a stage and enter the portal'],
+          map1:        ['Map Conqueror',    'Complete all 3 stages of a map'],
+          map5:        ['Lord of Realms',   'Complete 5 maps'],
+          hard:        ['Hard Road',        'Complete a map on Hard difficulty'],
+          nightmare:   ['Beyond Nightmare', 'Complete a map on Nightmare difficulty'],
+          endless10:   ['Endless Stand',    'Survive 10 minutes in Endless mode'],
+          endless20:   ['Immortal',         'Survive 20 minutes in Endless mode'],
+          relic10:     ['Collector',        'Buy 10 relics from the Merchant'],
+          legend:      ['Legendary Loot',   'Obtain a Legendary relic'],
+          exec100:     ['Reaper',           'EXECUTE 100 enemies'],
+          maxwpn:      ['Weapon Master',    'Upgrade a weapon to Level 5'],
+          gold1000:    ['Treasure Hunter',  'Collect 1,000 gold total'],
+          runs25:      ['Steadfast Soul',   'Play 25 runs']
+        },
+        shrines: {
+          forest:    { name: 'Ancient Mossy Stone',  short: 'MOSSY STONE',   desc: 'Forest runes awaken — choose 1 of 3 blessings' },
+          temple:    { name: 'Golden Sun Altar',     short: 'SUN ALTAR',     desc: 'Solar runes blaze — choose 1 of 3 blessings' },
+          ruins:     { name: 'Astral Crystal Pylon', short: 'CRYSTAL PYLON', desc: 'Astral crystals hum — choose 1 of 3 blessings' },
+          graveyard: { name: 'Soul Lantern Shrine',  short: 'SOUL LANTERN',  desc: 'Ancient spirits offer 1 of 3 blessings' },
+          volcano:   { name: 'Magma Forge',          short: 'MAGMA FORGE',   desc: 'Volcanic flames temper your power — choose 1 of 3' }
+        },
+        chests: {
+          forest: 'Mossy Oak Chest', temple: 'Golden Temple Chest', ruins: 'Astral Crystal Chest',
+          graveyard: 'Iron Coffin Chest', volcano: 'Volcanic Basalt Chest'
+        },
+        pouches: {
+          forest: 'Mossy Pouch', temple: 'Golden Pouch', ruins: 'Astral Silk Pouch',
+          graveyard: 'Soul-Stitched Pouch', volcano: 'Ember Leather Pouch'
+        },
+        tempBuffs: {
+          haste:    { name: 'GALE STORM',    sub: '+75% Move Speed (15s)' },
+          frenzy:   { name: 'BATTLE FRENZY', sub: '+110% Attack Speed (15s)' },
+          timestop: { name: 'CHRONO SEAL',   sub: 'Time Frozen (8s)' }
+        },
+        bosses: {
+          forest:    ['ROTROOT ANCIENT', 'VENOM FOREST MOTHER', 'DARK LORD'],
+          temple:    ['SUNLESS PRIEST', 'GOLDEN MUMMY KING', 'DARK LORD'],
+          ruins:     ['CRYSTAL WATCHER', 'ASTRAL DEVOURER', 'DARK LORD'],
+          graveyard: ['GRAVE WARDEN', 'BONE QUEEN', 'LORD OF THE DEAD'],
+          volcano:   ['MAGMA GIANT', 'ASH WYRM', 'INFERNAL OVERLORD']
+        }
+      };
+
+      function syncDataLanguage() {
+        const isEn = getLang() === 'en';
+        const swap = (obj, fields, enObj) => {
+          if (!obj._tr) { obj._tr = {}; for (const f of fields) obj._tr[f] = obj[f]; }
+          for (const f of fields) obj[f] = (isEn && enObj && enObj[f] !== undefined) ? enObj[f] : obj._tr[f];
+        };
+        for (const c of CHARACTERS) swap(c, ['name', 'race', 'desc'], EN_DATA.chars[c.id]);
+        for (const w of Object.values(WEAPONS_DEF)) swap(w, ['name', 'desc', 'up'], EN_DATA.weapons[w.id]);
+        for (const b of Object.values(BOOKS_DEF)) swap(b, ['name', 'desc'], EN_DATA.books[b.id]);
+        for (const r of MERCHANT_RELICS) swap(r, ['name', 'desc'], EN_DATA.relics[r.id]);
+        for (const b of SHRINE_BLESSINGS) swap(b, ['name', 'desc'], EN_DATA.blessings[b.id]);
+        for (const r of RARITIES) swap(r, ['name'], { name: EN_DATA.rarities[r.id] });
+        for (const a of ACHIEVEMENTS) {
+          const enA = EN_DATA.achievements[a.id];
+          swap(a, ['name', 'desc'], enA ? { name: enA[0], desc: enA[1] } : null);
+        }
+        for (const [k, v] of Object.entries(BIOME_SHRINES)) swap(v, ['name', 'short', 'desc'], EN_DATA.shrines[k]);
+        for (const [k, v] of Object.entries(BIOME_CHESTS)) swap(v, ['name'], { name: EN_DATA.chests[k] });
+        for (const [k, v] of Object.entries(BIOME_POUCHES)) swap(v, ['name'], { name: EN_DATA.pouches[k] });
+        for (const [k, v] of Object.entries(TEMP_BUFF_DEFS)) swap(v, ['name', 'sub'], EN_DATA.tempBuffs[k]);
+        for (const [k, v] of Object.entries(BIOME_BOSSES)) swap(v, ['names'], { names: EN_DATA.bosses[k] });
+      }
 
       function applyLanguage() {
+        syncDataLanguage();
         const tr = T();
         const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
         setTxt('menuSubtitleText', tr.subtitle);
@@ -2712,7 +2859,8 @@
         for (const k of Object.keys(MODES)) if (tr.modes[k]) { MODES[k].name = tr.modes[k][0]; MODES[k].sub = tr.modes[k][1]; }
         for (const k of Object.keys(DIFFICULTIES)) if (tr.diffs[k]) { DIFFICULTIES[k].name = tr.diffs[k][0]; DIFFICULTIES[k].sub = tr.diffs[k][1]; }
         syncSettingsUI();
-        if (!game) renderMainMenu();
+        if (game) { updateHUD(); updateSlotsHUD(); }
+        else renderMainMenu();
       }
 
       let resetConfirm = false;
@@ -2851,8 +2999,8 @@
           const btn = document.createElement('button');
           btn.className = `biome-btn ${save.selectedBiome === b.id ? 'active' : ''} ${!owned ? 'locked' : ''}`;
           const meta = owned
-            ? (cleared >= STAGE_COUNT ? `<span class="biome-meta">★ ${STAGE_COUNT}/${STAGE_COUNT} TAMAM</span>` : (cleared > 0 ? `<span class="biome-meta">Aşama ${cleared}/${STAGE_COUNT}</span>` : `<span class="biome-meta" style="color:#94a3b8">3 Aşama</span>`))
-            : `<span class="biome-meta lock">🔒 ${rule ? rule.questLabel(save.stats) : 'Kilitli'}</span>`;
+            ? (cleared >= STAGE_COUNT ? `<span class="biome-meta">★ ${STAGE_COUNT}/${STAGE_COUNT} ${L('TAMAM', 'DONE')}</span>` : (cleared > 0 ? `<span class="biome-meta">${L('Aşama', 'Stage')} ${cleared}/${STAGE_COUNT}</span>` : `<span class="biome-meta" style="color:#94a3b8">${L('3 Aşama', '3 Stages')}</span>`))
+            : `<span class="biome-meta lock">🔒 ${rule ? rule.questLabel(save.stats) : L('Kilitli', 'Locked')}</span>`;
           btn.innerHTML = `<span class="biome-swatch" style="background:${b.swatch}"></span><span>${b.name}</span>${meta}`;
           btn.onclick = () => {
             if (!owned) {
@@ -2950,16 +3098,16 @@
           const st = save.stats;
           const wrap = document.createElement('div');
           wrap.innerHTML = `
-            <div class="section-title">GENEL İSTATİSTİKLER</div>
+            <div class="section-title">${L('GENEL İSTATİSTİKLER', 'GENERAL STATS')}</div>
             <div class="stats-mini">
-              <div class="stat-box"><div class="stat-label">Toplam Öldürme</div><div class="stat-val">${st.totalKills.toLocaleString('tr-TR')}</div></div>
-              <div class="stat-box"><div class="stat-label">Oynanan Oyun</div><div class="stat-val">${st.runs}</div></div>
-              <div class="stat-box"><div class="stat-label">Toplam Süre</div><div class="stat-val">${formatDuration(st.totalTime)}</div></div>
-              <div class="stat-box"><div class="stat-label">Bitirilen Harita</div><div class="stat-val">${st.mapsCleared}</div></div>
+              <div class="stat-box"><div class="stat-label">${L('Toplam Öldürme', 'Total Kills')}</div><div class="stat-val">${st.totalKills.toLocaleString()}</div></div>
+              <div class="stat-box"><div class="stat-label">${L('Oynanan Oyun', 'Runs Played')}</div><div class="stat-val">${st.runs}</div></div>
+              <div class="stat-box"><div class="stat-label">${L('Toplam Süre', 'Total Time')}</div><div class="stat-val">${formatDuration(st.totalTime)}</div></div>
+              <div class="stat-box"><div class="stat-label">${L('Bitirilen Harita', 'Maps Cleared')}</div><div class="stat-val">${st.mapsCleared}</div></div>
               <div class="stat-box"><div class="stat-label">Boss / Mini Boss</div><div class="stat-val">${st.bossKills} / ${st.miniBossKills}</div></div>
-              <div class="stat-box"><div class="stat-label">Sonsuz Rekoru</div><div class="stat-val">${formatDuration(st.bestEndless)}</div></div>
+              <div class="stat-box"><div class="stat-label">${L('Sonsuz Rekoru', 'Endless Record')}</div><div class="stat-val">${formatDuration(st.bestEndless)}</div></div>
             </div>
-            <div class="section-title">BAŞARIMLAR (${save.achievements.length} / ${ACHIEVEMENTS.length})</div>
+            <div class="section-title">${L('BAŞARIMLAR', 'ACHIEVEMENTS')} (${save.achievements.length} / ${ACHIEVEMENTS.length})</div>
           `;
           const list = document.createElement('div');
           list.className = 'shop-list';
@@ -2976,7 +3124,7 @@
                 <div class="shop-desc">${a.desc} (${Math.min(cur, target)}/${target})</div>
                 <div class="ach-prog"><div style="width:${pct}%"></div></div>
               </div>
-              <span class="ach-reward">${done ? '<span class="badge-owned">ALINDI</span>' : `${SVG.crystal}+${a.reward}`}</span>
+              <span class="ach-reward">${done ? `<span class="badge-owned">${L('ALINDI', 'CLAIMED')}</span>` : `${SVG.crystal}+${a.reward}`}</span>
             `;
             list.appendChild(row);
           }
@@ -2991,8 +3139,8 @@
             const addSlot = (title, cur, max, cost, onBuy) => {
               const row = document.createElement('div');
               row.className = 'shop-row-card';
-              row.innerHTML = `<div class="shop-icon">${SVG.slotW}</div><div class="shop-info"><div class="shop-name">${title} (${cur} / ${max})</div><div class="shop-desc">Oyun içi maksimum taşıma kapasiteni kalıcı olarak artırır.</div></div>`;
-              if (cur >= max) row.innerHTML += `<span class="badge-owned">MAKS</span>`;
+              row.innerHTML = `<div class="shop-icon">${SVG.slotW}</div><div class="shop-info"><div class="shop-name">${title} (${cur} / ${max})</div><div class="shop-desc">${L('Oyun içi maksimum taşıma kapasiteni kalıcı olarak artırır.', 'Permanently increases your in-game carry capacity.')}</div></div>`;
+              if (cur >= max) row.innerHTML += `<span class="badge-owned">${L('MAKS', 'MAX')}</span>`;
               else {
                 const btn = document.createElement('button');
                 btn.className = 'btn-buy-crystal'; btn.disabled = save.crystals < cost;
@@ -3001,15 +3149,15 @@
               }
               list.appendChild(row);
             };
-            addSlot('Silah Slotu', save.weaponSlots, 5, wCost, () => {
+            addSlot(L('Silah Slotu', 'Weapon Slot'), save.weaponSlots, 5, wCost, () => {
               if (save.crystals < wCost) return;
               save.crystals -= wCost; save.weaponSlots++; persistSave();
-              Sound.init(); Sound.play('buy'); showToast(`Silah Slotu ${save.weaponSlots} oldu!`); renderMainMenu();
+              Sound.init(); Sound.play('buy'); showToast(L(`Silah Slotu ${save.weaponSlots} oldu!`, `Weapon Slots upgraded to ${save.weaponSlots}!`)); renderMainMenu();
             });
-            addSlot('Büyü Kitabı Slotu', save.bookSlots, 5, bCost, () => {
+            addSlot(L('Büyü Kitabı Slotu', 'Spell Book Slot'), save.bookSlots, 5, bCost, () => {
               if (save.crystals < bCost) return;
               save.crystals -= bCost; save.bookSlots++; persistSave();
-              Sound.init(); Sound.play('buy'); showToast(`Kitap Slotu ${save.bookSlots} oldu!`); renderMainMenu();
+              Sound.init(); Sound.play('buy'); showToast(L(`Kitap Slotu ${save.bookSlots} oldu!`, `Book Slots upgraded to ${save.bookSlots}!`)); renderMainMenu();
             });
           } else if (activeMenuTab === 'weapons') {
             for (const w of Object.values(WEAPONS_DEF)) {
@@ -3017,7 +3165,7 @@
               const row = document.createElement('div');
               row.className = 'shop-row-card';
               row.innerHTML = `<div class="shop-icon">${w.svg}</div><div class="shop-info"><div class="shop-name">${w.name}</div><div class="shop-desc">${w.desc}</div></div>`;
-              if (owned) row.innerHTML += `<span class="badge-owned">AÇIK ✓</span>`;
+              if (owned) row.innerHTML += `<span class="badge-owned">${L('AÇIK ✓', 'OWNED ✓')}</span>`;
               else {
                 const btn = document.createElement('button');
                 btn.className = 'btn-buy-crystal'; btn.disabled = save.crystals < w.cost;
@@ -3025,7 +3173,7 @@
                 btn.onclick = () => {
                   if (save.crystals < w.cost) return;
                   save.crystals -= w.cost; save.unlockedWeapons.push(w.id); persistSave();
-                  Sound.init(); Sound.play('buy'); showToast(`${w.name} havuza eklendi!`); renderMainMenu();
+                  Sound.init(); Sound.play('buy'); showToast(L(`${w.name} havuza eklendi!`, `${w.name} unlocked!`)); renderMainMenu();
                 };
                 row.appendChild(btn);
               }
@@ -3036,8 +3184,8 @@
               const owned = save.unlockedBooks.includes(bk.id);
               const row = document.createElement('div');
               row.className = 'shop-row-card';
-              row.innerHTML = `<div class="shop-icon">${bk.svg}</div><div class="shop-info"><div class="shop-name">${bk.name}</div><div class="shop-desc">Sıradan: ${bk.desc(bk.vals.common)} • Efsanevi: ${bk.desc(bk.vals.legendary)}</div></div>`;
-              if (owned) row.innerHTML += `<span class="badge-owned">AÇIK ✓</span>`;
+              row.innerHTML = `<div class="shop-icon">${bk.svg}</div><div class="shop-info"><div class="shop-name">${bk.name}</div><div class="shop-desc">${L('Sıradan', 'Common')}: ${bk.desc(bk.vals.common)} • ${L('Efsanevi', 'Legendary')}: ${bk.desc(bk.vals.legendary)}</div></div>`;
+              if (owned) row.innerHTML += `<span class="badge-owned">${L('AÇIK ✓', 'OWNED ✓')}</span>`;
               else {
                 const btn = document.createElement('button');
                 btn.className = 'btn-buy-crystal'; btn.disabled = save.crystals < bk.cost;
@@ -3553,7 +3701,7 @@
         const p = game.player;
         if (p.invuln > 0) return;
         if (game.stats.dodge > 0 && Math.random() < Math.min(0.65, game.stats.dodge)) {
-          addFloat(p.x, p.y - 24, 'KAÇINDI', '#38bdf8', 13);
+          addFloat(p.x, p.y - 24, L('KAÇINDI', 'DODGE'), '#38bdf8', 13);
           p.invuln = 0.25; return;
         }
         const dmg = Math.max(1, Math.round(rawDmg - game.stats.armor));
@@ -3974,7 +4122,7 @@
         }
 
         pool.sort(() => Math.random() - 0.5);
-        ui.levelUpSub.textContent = `Silahlar: ${game.weapons.length}/${save.weaponSlots} • Kitaplar: ${game.books.length}/${save.bookSlots}`;
+        ui.levelUpSub.textContent = `${L('Silahlar', 'Weapons')}: ${game.weapons.length}/${save.weaponSlots} • ${L('Kitaplar', 'Books')}: ${game.books.length}/${save.bookSlots}`;
         ui.levelUpChoices.innerHTML = '';
         pool.slice(0, 3).forEach((c, idx) => {
           const btn = document.createElement('button');
@@ -4043,15 +4191,15 @@
         checkAchievements();
 
         const chInfo = BIOME_CHESTS[game.biome.id] || BIOME_CHESTS.forest;
-        ui.chestLootTitle.textContent = `${chInfo.name.toUpperCase()} AÇILDI!`;
-        ui.chestLootSub.textContent = `+%4.5 Şans kazandın! (Toplam Şans: +%${(game.stats.luck * 100).toFixed(1)})`;
+        ui.chestLootTitle.textContent = `${chInfo.name.toUpperCase()} ${L('AÇILDI!', 'OPENED!')}`;
+        ui.chestLootSub.textContent = L(`+%4.5 Şans kazandın! (Toplam Şans: +%${(game.stats.luck * 100).toFixed(1)})`, `+4.5% Luck gained! (Total Luck: +${(game.stats.luck * 100).toFixed(1)}%)`);
         ui.chestLootCard.innerHTML = `
           <div class="choice-card ${rar.cls}" style="cursor:default;">
             <div class="choice-icon">${item.svg || SVG.relic(item.col)}</div>
             <div class="choice-body">
               <div class="choice-top">
                 <span class="choice-name">${item.name}</span>
-                <span class="choice-badge ${rar.badge}">${rar.name.toUpperCase()} • ÜCRETSİZ</span>
+                <span class="choice-badge ${rar.badge}">${rar.name.toUpperCase()} • ${L('ÜCRETSİZ', 'FREE')}</span>
               </div>
               <div class="choice-desc">${item.desc}</div>
             </div>
@@ -4069,6 +4217,8 @@
         const m = game.merchant; if (!m) return;
         ui.shopGoldDisplay.textContent = game.gold;
         ui.rerollCost.textContent = m.rerollCost;
+        ui.rerollBtn.innerHTML = `${T().reroll} (<span id="rerollCost">${m.rerollCost}</span> ${T().gold})`;
+        ui.rerollCost = document.getElementById('rerollCost');
         ui.rerollBtn.disabled = game.gold < m.rerollCost;
         ui.merchantChoices.innerHTML = '';
 
@@ -4084,14 +4234,14 @@
                 <span class="choice-name"><span class="key-hint">${idx + 1}</span>${it.name}</span>
                 <div style="display:flex;gap:4px;align-items:center;">
                   <span class="choice-badge ${rar.badge}">${rar.name.toUpperCase()}</span>
-                  <span class="choice-badge badge-price">${it.price} Altın</span>
+                  <span class="choice-badge badge-price">${it.price} ${T().gold}</span>
                 </div>
               </div>
               <div class="choice-desc">${it.desc}</div>
             </div>
           `;
           btn.onclick = () => {
-            if (game.gold < it.price) { showToast('Yeterli altının yok!'); return; }
+            if (game.gold < it.price) { showToast(L('Yeterli altının yok!', 'Not enough gold!')); return; }
             game.gold -= it.price;
             it.apply(game.stats, game.player);
             game.itemsCollected.push(`${it.name} (${rar.name})`);
@@ -4133,16 +4283,16 @@
         game.state = 'paused'; joy.active = false;
         const s = game.stats, p = game.player;
         ui.pauseStatsGrid.innerHTML = `
-          <div class="stat-box"><div class="stat-label">Can</div><div class="stat-val">${Math.ceil(p.hp)} / ${p.maxHp}</div></div>
-          <div class="stat-box"><div class="stat-label">Aşama / Güç</div><div class="stat-val">${game.mode === 'story' ? `${game.stage}/${STAGE_COUNT}` : `Döngü ${game.stage}`} (${getStagePower()}x)</div></div>
-          <div class="stat-box"><div class="stat-label">Saldırı Hızı</div><div class="stat-val">+${Math.round((s.attackSpeed - 1) * 100)}%</div></div>
-          <div class="stat-box"><div class="stat-label">Hasar</div><div class="stat-val">${Math.round(s.damageMult * 100)}%</div></div>
-          <div class="stat-box"><div class="stat-label">Kritik / İnfaz</div><div class="stat-val">${Math.round(s.critChance * 100)}% / %${Math.round(s.executeChance * 100)}</div></div>
-          <div class="stat-box"><div class="stat-label">Zırh / Şans</div><div class="stat-val">${s.armor} / +%${(s.luck * 100).toFixed(1)}</div></div>
+          <div class="stat-box"><div class="stat-label">${L('Can', 'HP')}</div><div class="stat-val">${Math.ceil(p.hp)} / ${p.maxHp}</div></div>
+          <div class="stat-box"><div class="stat-label">${L('Aşama / Güç', 'Stage / Power')}</div><div class="stat-val">${game.mode === 'story' ? `${game.stage}/${STAGE_COUNT}` : `${L('Döngü', 'Loop')} ${game.stage}`} (${getStagePower()}x)</div></div>
+          <div class="stat-box"><div class="stat-label">${L('Saldırı Hızı', 'Attack Speed')}</div><div class="stat-val">+${Math.round((s.attackSpeed - 1) * 100)}%</div></div>
+          <div class="stat-box"><div class="stat-label">${L('Hasar', 'Damage')}</div><div class="stat-val">${Math.round(s.damageMult * 100)}%</div></div>
+          <div class="stat-box"><div class="stat-label">${L('Kritik / İnfaz', 'Crit / Execute')}</div><div class="stat-val">${Math.round(s.critChance * 100)}% / ${Math.round(s.executeChance * 100)}%</div></div>
+          <div class="stat-box"><div class="stat-label">${L('Zırh / Şans', 'Armor / Luck')}</div><div class="stat-val">${s.armor} / +${(s.luck * 100).toFixed(1)}%</div></div>
         `;
         ui.pauseItemsList.innerHTML = game.itemsCollected.length
           ? game.itemsCollected.map(n => `<span class="item-chip">${n}</span>`).join('')
-          : '<span style="font-size:11px; color:#94a3b8;">Henüz satıcı yadigârı toplanmadı.</span>';
+          : `<span style="font-size:11px; color:#94a3b8;">${L('Henüz satıcı yadigârı toplanmadı.', 'No merchant relics collected yet.')}</span>`;
         ui.pauseScreen.classList.add('active');
       }
       function closePause() { ui.pauseScreen.classList.remove('active'); if (game && game.state === 'paused') game.state = 'playing'; }
@@ -4158,16 +4308,16 @@
         persistSave();
         checkAchievements();
 
-        ui.endTitle.textContent = victory ? 'HARİTA FETİH EDİLDİ!' : 'YENİLDİN';
+        ui.endTitle.textContent = victory ? L('HARİTA FETİH EDİLDİ!', 'MAP CONQUERED!') : L('YENİLDİN', 'DEFEATED');
         ui.endTitle.style.color = victory ? '#facc15' : '#ef4444';
         ui.endSubtitle.textContent = victory
-          ? `${game.biome.name} (${game.diff.name}) 3 aşaması da tamamlandı! Kristallerin bakiyene eklendi.`
-          : `${game.biome.name} • ${game.mode === 'story' ? `Aşama ${game.stage}/${STAGE_COUNT}` : `Sonsuz Döngü ${game.stage}`} (${game.diff.name})`;
+          ? L(`${game.biome.name} (${game.diff.name}) 3 aşaması da tamamlandı! Kristallerin bakiyene eklendi.`, `${game.biome.name} (${game.diff.name}) all 3 stages cleared! Crystals added to your bank.`)
+          : `${game.biome.name} • ${game.mode === 'story' ? `${L('Aşama', 'Stage')} ${game.stage}/${STAGE_COUNT}` : `${L('Sonsuz Döngü', 'Endless Loop')} ${game.stage}`} (${game.diff.name})`;
         ui.endStatsGrid.innerHTML = `
-          <div class="stat-box"><div class="stat-label">Kazanılan Kristal</div><div class="stat-val" style="color:#f0abfc">+${game.runCrystals}</div></div>
-          <div class="stat-box"><div class="stat-label">Toplam Süre</div><div class="stat-val">${formatDuration(game.elapsed)}</div></div>
-          <div class="stat-box"><div class="stat-label">Öldürme</div><div class="stat-val">${game.kills}</div></div>
-          <div class="stat-box"><div class="stat-label">Seviye</div><div class="stat-val">SV ${game.player.level}</div></div>
+          <div class="stat-box"><div class="stat-label">${L('Kazanılan Kristal', 'Crystals Earned')}</div><div class="stat-val" style="color:#f0abfc">+${game.runCrystals}</div></div>
+          <div class="stat-box"><div class="stat-label">${L('Toplam Süre', 'Total Time')}</div><div class="stat-val">${formatDuration(game.elapsed)}</div></div>
+          <div class="stat-box"><div class="stat-label">${L('Öldürme', 'Kills')}</div><div class="stat-val">${game.kills}</div></div>
+          <div class="stat-box"><div class="stat-label">${L('Seviye', 'Level')}</div><div class="stat-val">${T().lvPrefix} ${game.player.level}</div></div>
         `;
         ui.endScreen.classList.add('active');
       }
@@ -4190,14 +4340,14 @@
       }
 
       function updateSlotsHUD() {
-        let wH = `<span class="slot-tag">SİLAH ${game.weapons.length}/${save.weaponSlots}</span>`;
+        let wH = `<span class="slot-tag">${L('SİLAH', 'WEAPON')} ${game.weapons.length}/${save.weaponSlots}</span>`;
         for (let i = 0; i < save.weaponSlots; i++) {
           const w = game.weapons[i];
           wH += w ? `<div class="slot-box">${WEAPONS_DEF[w.id].svg}<span class="s-lvl">${w.level}</span></div>` : `<div class="slot-box empty"></div>`;
         }
         ui.weaponSlotsRow.innerHTML = wH;
 
-        let bH = `<span class="slot-tag">KİTAP ${game.books.length}/${save.bookSlots}</span>`;
+        let bH = `<span class="slot-tag">${L('KİTAP', 'BOOK')} ${game.books.length}/${save.bookSlots}</span>`;
         for (let i = 0; i < save.bookSlots; i++) {
           const b = game.books[i];
           bH += b ? `<div class="slot-box" style="border-color:${b.border}">${BOOKS_DEF[b.id].svg}<span class="s-lvl">x${b.stacks}</span></div>` : `<div class="slot-box empty"></div>`;
@@ -4885,8 +5035,8 @@
         ui.runCrystalCount.textContent = game.runCrystals;
         ui.killCount.textContent = game.kills;
         ui.stageTag.textContent = game.mode === 'story'
-          ? `AŞAMA ${game.stage}/${STAGE_COUNT} • ${getStagePower()}x`
-          : `SONSUZ DÖNGÜ ${game.stage} • ${getStagePower()}x`;
+          ? `${L('AŞAMA', 'STAGE')} ${game.stage}/${STAGE_COUNT} • ${getStagePower()}x`
+          : `${L('SONSUZ DÖNGÜ', 'ENDLESS LOOP')} ${game.stage} • ${getStagePower()}x`;
         if (game.stageCleared) {
           ui.timerDisplay.textContent = 'PORTAL';
           ui.timerBox.classList.remove('danger');
@@ -5138,12 +5288,12 @@
             ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4.2;
             ctx.beginPath(); ctx.arc(0, 0, ch.r + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, ch.progress / 1.5)); ctx.stroke();
             ctx.font = '800 11px Inter, sans-serif'; ctx.fillStyle = '#fef08a'; ctx.textAlign = 'center';
-            ctx.fillText(`AÇILIYOR: ${(1.5 - ch.progress).toFixed(1)}s`, 0, -34);
+            ctx.fillText(`${L('AÇILIYOR', 'OPENING')}: ${(1.5 - ch.progress).toFixed(1)}s`, 0, -34);
           } else {
             ctx.font = '800 11px Inter, sans-serif';
             ctx.fillStyle = canAfford ? '#facc15' : '#fda4af';
             ctx.textAlign = 'center';
-            ctx.fillText(`🔒 ${ch.cost} ALTIN`, 0, -32);
+            ctx.fillText(`🔒 ${ch.cost} ${L('ALTIN', 'GOLD')}`, 0, -32);
           }
         }
         ctx.restore();
@@ -5281,10 +5431,10 @@
             ctx.strokeStyle = '#eab308'; ctx.lineWidth = 5;
             ctx.beginPath(); ctx.arc(rit.x, rit.y, rit.r + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, rit.progress / req)); ctx.stroke();
             ctx.font = '700 12px Cinzel, serif'; ctx.fillStyle = '#fde68a'; ctx.textAlign = 'center';
-            ctx.fillText(isPortal ? `GEÇİŞ: ${(req - rit.progress).toFixed(1)}s` : `AYİN: ${(req - rit.progress).toFixed(1)}s`, rit.x, rit.y - rit.r - 12);
+            ctx.fillText(isPortal ? `${L('GEÇİŞ', 'PORTAL')}: ${(req - rit.progress).toFixed(1)}s` : `${L('AYİN', 'RITUAL')}: ${(req - rit.progress).toFixed(1)}s`, rit.x, rit.y - rit.r - 12);
           } else {
             ctx.font = '700 11px Cinzel, serif'; ctx.fillStyle = isPortal ? '#f0abfc' : '#d8b4fe'; ctx.textAlign = 'center';
-            ctx.fillText(isPortal ? `AŞAMA ${game.stage + 1} PORTALI (2.5s BEKLE)` : 'BOSS AYİN ALANI (3s BEKLE)', rit.x, rit.y - rit.r - 10);
+            ctx.fillText(isPortal ? L(`AŞAMA ${game.stage + 1} PORTALI (2.5s BEKLE)`, `STAGE ${game.stage + 1} PORTAL (WAIT 2.5s)`) : L('BOSS AYİN ALANI (3s BEKLE)', 'BOSS RITUAL AREA (WAIT 3s)'), rit.x, rit.y - rit.r - 10);
           }
         }
 
@@ -5309,10 +5459,10 @@
             ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4.2;
             ctx.beginPath(); ctx.arc(m.x, m.y, m.r + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, m.progress / 1.5)); ctx.stroke();
             ctx.font = '800 11px Inter, sans-serif'; ctx.fillStyle = '#fef08a'; ctx.textAlign = 'center';
-            ctx.fillText(`SATICI: ${(1.5 - m.progress).toFixed(1)}s`, m.x, m.y - 46);
+            ctx.fillText(`${L('SATICI', 'MERCHANT')}: ${(1.5 - m.progress).toFixed(1)}s`, m.x, m.y - 46);
           } else {
             ctx.font = '700 11px Cinzel, serif'; ctx.fillStyle = '#fde68a'; ctx.textAlign = 'center';
-            ctx.fillText('GEZGİN SATICI (1.5s)', m.x, m.y - 46);
+            ctx.fillText(L('GEZGİN SATICI (1.5s)', 'WANDERING MERCHANT (1.5s)'), m.x, m.y - 46);
           }
         }
 
@@ -5620,7 +5770,7 @@
         }
 
         // Off-screen Pointers (Merchant & Stage Portal)
-        if (game.merchant) drawPointerArrow(game.merchant.x, game.merchant.y, '#facc15', 'SATICI');
+        if (game.merchant) drawPointerArrow(game.merchant.x, game.merchant.y, '#facc15', L('SATICI', 'MERCHANT'));
         if (game.stageCleared) drawPointerArrow(game.ritual.x, game.ritual.y, '#e879f9', 'PORTAL');
 
         drawMinimap();
