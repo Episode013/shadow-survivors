@@ -995,9 +995,10 @@
       <div class="menu-top-bar">
         <div class="brand-block">
           <div class="title-logo">SHADOW SURVIVORS</div>
-          <div class="subtitle-dark">6 Dakikalık Karanlık Fantezi Hayatta Kalma <span class="ver-pill" id="appVerBadge">v2.0.0</span></div>
+          <div class="subtitle-dark"><span id="menuSubtitleText">6 Dakikalık Karanlık Fantezi Hayatta Kalma</span> <span class="ver-pill" id="appVerBadge">v2.0.0</span></div>
         </div>
         <div class="menu-top-actions">
+          <button class="toggle-pill on" id="menuLangBtn" title="Language / Dil" style="padding:5px 10px; font-size:0.74rem; letter-spacing:0.6px;">TR</button>
           <div class="crystal-bank"><span id="bankCrystalIcon"></span><span id="bankCrystals">0</span></div>
           <button class="gear-btn" id="menuSettingsBtn" title="Ayarlar"></button>
         </div>
@@ -1025,56 +1026,60 @@
   <div class="overlay-screen" id="settingsScreen" style="z-index: 45;">
     <div class="modal-card">
       <div class="modal-header">
-        <div class="modal-title">AYARLAR</div>
-        <div class="modal-desc">Ses, görsel efektler ve kayıt yönetimi</div>
+        <div class="modal-title" id="settingsTitle">AYARLAR</div>
+        <div class="modal-desc" id="settingsDesc">Ses, görsel efektler ve kayıt yönetimi</div>
       </div>
       <div class="settings-list">
         <div class="setting-row">
-          <div><div class="setting-label">Ses Efektleri (SFX)</div><div class="setting-sub">Silah, kritik, kristal ve boss sesleri</div></div>
+          <div><div class="setting-label" id="lblLang">Dil / Language</div><div class="setting-sub" id="subLang">Oyun arayüz dilini seç</div></div>
+          <select id="setLangSel"><option value="tr">Türkçe (TR)</option><option value="en">English (EN)</option></select>
+        </div>
+        <div class="setting-row">
+          <div><div class="setting-label" id="lblSfx">Ses Efektleri (SFX)</div><div class="setting-sub" id="subSfx">Silah, kritik, kristal ve boss sesleri</div></div>
           <button class="toggle-pill" id="setSfxBtn">AÇIK</button>
         </div>
         <div class="setting-row">
-          <div><div class="setting-label">Ortam Sesi</div><div class="setting-sub">Derin karanlık fantezi atmosfer uğultusu</div></div>
-          <button class="toggle-pill" id="setAmbBtn">KAPALI</button>
+          <div><div class="setting-label" id="lblAmb">Ortam Sesi</div><div class="setting-sub" id="subAmb">Karanlık fantezi atmosfer müziği</div></div>
+          <button class="toggle-pill" id="setAmbBtn">AÇIK</button>
         </div>
         <div class="setting-row">
-          <div><div class="setting-label">Ekran Sarsıntısı</div><div class="setting-sub">Kritik vuruş ve boss darbelerinde titreşim</div></div>
+          <div><div class="setting-label" id="lblShake">Ekran Sarsıntısı</div><div class="setting-sub" id="subShake">Kritik vuruş ve boss darbelerinde titreşim</div></div>
           <button class="toggle-pill" id="setShakeBtn">AÇIK</button>
         </div>
         <div class="setting-row">
-          <div><div class="setting-label">Hasar Sayıları</div><div class="setting-sub">Düşman üzerinde uçan hasar ve İNFAZ yazıları</div></div>
+          <div><div class="setting-label" id="lblDmg">Hasar Sayıları</div><div class="setting-sub" id="subDmg">Düşman üzerinde uçan hasar ve İNFAZ yazıları</div></div>
           <button class="toggle-pill" id="setDmgBtn">AÇIK</button>
         </div>
         <div class="setting-row">
-          <div><div class="setting-label">Parçacık Kalitesi</div><div class="setting-sub">Büyü, duman ve patlama efekt yoğunluğu</div></div>
+          <div><div class="setting-label" id="lblPart">Parçacık Kalitesi</div><div class="setting-sub" id="subPart">Büyü, duman ve patlama efekt yoğunluğu</div></div>
           <button class="toggle-pill" id="setPartBtn">YÜKSEK</button>
         </div>
         <div class="setting-row">
-          <div><div class="setting-label">Titreşim</div><div class="setting-sub">Hasar, seviye ve boss anlarında telefon titreşimi</div></div>
+          <div><div class="setting-label" id="lblVib">Titreşim</div><div class="setting-sub" id="subVib">Hasar, seviye ve boss anlarında telefon titreşimi</div></div>
           <button class="toggle-pill" id="setVibBtn">AÇIK</button>
         </div>
         <div class="setting-row">
-          <div><div class="setting-label">Joystick Tipi</div><div class="setting-sub">Dinamik: dokunduğun yerde açılır • Sabit: sol altta durur</div></div>
+          <div><div class="setting-label" id="lblJoy">Joystick Tipi</div><div class="setting-sub" id="subJoy">Dinamik: dokunduğun yerde açılır • Sabit: sol altta durur</div></div>
           <button class="toggle-pill on" id="setJoyBtn">DİNAMİK</button>
         </div>
         <div class="setting-row">
-          <div><div class="setting-label">Kamera Yakınlığı</div><div class="setting-sub">Küçük ekranlarda daha geniş görüş alanı</div></div>
+          <div><div class="setting-label" id="lblZoom">Kamera Yakınlığı</div><div class="setting-sub" id="subZoom">Küçük ekranlarda daha geniş görüş alanı</div></div>
           <select id="setZoomSel"><option value="auto">OTOMATİK</option><option value="1">YAKIN</option><option value="0.85">ORTA</option><option value="0.7">UZAK</option></select>
         </div>
         <div class="setting-row">
-          <div><div class="setting-label">FPS Göstergesi</div><div class="setting-sub">Performansı izlemek için kare hızı</div></div>
+          <div><div class="setting-label" id="lblFps">FPS Göstergesi</div><div class="setting-sub" id="subFps">Performansı izlemek için kare hızı</div></div>
           <button class="toggle-pill" id="setFpsBtn">KAPALI</button>
         </div>
         <div class="setting-row" id="fullscreenRow">
-          <div><div class="setting-label">Tam Ekran</div><div class="setting-sub">Masaüstünde F11 ile de açılır</div></div>
+          <div><div class="setting-label" id="lblFull">Tam Ekran</div><div class="setting-sub" id="subFull">Masaüstünde F11 ile de açılır</div></div>
           <button class="toggle-pill" id="setFullBtn">AÇ</button>
         </div>
         <div class="setting-row" id="updateRow">
-          <div><div class="setting-label">Güncelleme Kontrolü</div><div class="setting-sub" id="updateSub">Mevcut sürüm: v2.0.0</div></div>
+          <div><div class="setting-label" id="lblUpdate">Güncelleme Kontrolü</div><div class="setting-sub" id="updateSub">Mevcut sürüm: v2.0.0</div></div>
           <button class="btn-secondary" id="checkUpdateBtn">Kontrol Et</button>
         </div>
         <div class="setting-row">
-          <div><div class="setting-label">Kaydı Sıfırla</div><div class="setting-sub">Tüm kristaller ve açılanlar silinir</div></div>
+          <div><div class="setting-label" id="lblReset">Kaydı Sıfırla</div><div class="setting-sub" id="subReset">Tüm kristaller ve açılanlar silinir</div></div>
           <button class="btn-danger" id="resetSaveBtn">Sıfırla</button>
         </div>
       </div>
@@ -1086,7 +1091,7 @@
   <div class="overlay-screen" id="levelUpScreen">
     <div class="modal-card">
       <div class="modal-header">
-        <div class="modal-title">SEVİYE ATLADIN</div>
+        <div class="modal-title" id="levelUpTitle">SEVİYE ATLADIN</div>
         <div class="modal-desc" id="levelUpSub">Bir silah veya kadim büyü kitabı seç</div>
       </div>
       <div class="choices-list" id="levelUpChoices"></div>
@@ -1120,8 +1125,8 @@
   <div class="overlay-screen" id="merchantScreen">
     <div class="modal-card">
       <div class="modal-header">
-        <div class="modal-title gold-title">GEZGİN SATICI</div>
-        <div class="modal-desc">Altının: <strong style="color:#facc15" id="shopGoldDisplay">0</strong> • <span style="color:#fda4af">1 eşya alınca satıcı kaybolur!</span></div>
+        <div class="modal-title gold-title" id="merchantTitle">GEZGİN SATICI</div>
+        <div class="modal-desc" id="merchantSub">Altının: <strong style="color:#facc15" id="shopGoldDisplay">0</strong> • <span style="color:#fda4af" id="merchantWarn">1 eşya alınca satıcı kaybolur!</span></div>
       </div>
       <div class="choices-list" id="merchantChoices"></div>
       <div class="shop-actions">
@@ -1135,11 +1140,11 @@
   <div class="overlay-screen" id="pauseScreen">
     <div class="modal-card">
       <div class="modal-header">
-        <div class="modal-title">DURAKLATILDI</div>
-        <div class="modal-desc">Anlık Karakter İstatistiklerin & Yadigârların</div>
+        <div class="modal-title" id="pauseTitle">DURAKLATILDI</div>
+        <div class="modal-desc" id="pauseDesc">Anlık Karakter İstatistiklerin & Yadigârların</div>
       </div>
       <div class="stats-grid" id="pauseStatsGrid"></div>
-      <div style="font-size:10px; color:#94a3b8; margin-bottom:6px; font-weight:700; letter-spacing:1px;">TOPLANAN SATICI YADİGÂRLARI</div>
+      <div id="pauseRelicsLabel" style="font-size:10px; color:#94a3b8; margin-bottom:6px; font-weight:700; letter-spacing:1px;">TOPLANAN SATICI YADİGÂRLARI</div>
       <div class="items-chips" id="pauseItemsList"></div>
       <div class="shop-actions" style="margin-bottom:8px;">
         <button class="btn-secondary" id="pauseSettingsBtn">Ayarlar</button>
@@ -1169,7 +1174,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = '2.6.0';
+      const APP_VERSION = '2.7.0';
 
       // =========================================================================
       // 1. CRISP DARK-FANTASY SVG ICONS
@@ -1223,7 +1228,7 @@
         achievements: [],
         mapProgress: {},
         stats: { ...DEFAULT_STATS, killsByType: {} },
-        settings: { sfx: true, ambient: true, shake: true, dmgNumbers: true, highParticles: true, vibration: true, joyMode: 'dynamic', zoom: 'auto', showFps: false }
+        settings: { lang: 'tr', sfx: true, ambient: true, shake: true, dmgNumbers: true, highParticles: true, vibration: true, joyMode: 'dynamic', zoom: 'auto', showFps: false }
       };
 
       function loadSave() {
@@ -2606,8 +2611,110 @@
       }
 
       // =========================================================================
-      // 7. SETTINGS MODAL & PLATFORM INTEGRATION
+      // 7. SETTINGS MODAL, LANGUAGE (TR / EN) & PLATFORM INTEGRATION
       // =========================================================================
+      const I18N = {
+        tr: {
+          subtitle: '6 Dakikalık Karanlık Fantezi Hayatta Kalma',
+          tabs: { chars: 'Karakterler', slots: 'Slotlar', weapons: 'Silahlar', books: 'Kitaplar', ach: 'Başarımlar' },
+          startBtn: 'KARANLIĞA ADIM AT',
+          settingsTitle: 'AYARLAR', settingsDesc: 'Dil, ses, görsel efektler ve kayıt yönetimi',
+          lblLang: 'Dil / Language', subLang: 'Oyun arayüz dilini seç',
+          lblSfx: 'Ses Efektleri (SFX)', subSfx: 'Silah, kritik, kristal ve boss sesleri',
+          lblAmb: 'Ortam Sesi', subAmb: 'Karanlık fantezi atmosfer müziği',
+          lblShake: 'Ekran Sarsıntısı', subShake: 'Kritik vuruş ve boss darbelerinde titreşim',
+          lblDmg: 'Hasar Sayıları', subDmg: 'Düşman üzerinde uçan hasar ve İNFAZ yazıları',
+          lblPart: 'Parçacık Kalitesi', subPart: 'Büyü, duman ve patlama efekt yoğunluğu',
+          lblVib: 'Titreşim', subVib: 'Hasar, seviye ve boss anlarında telefon titreşimi',
+          lblJoy: 'Joystick Tipi', subJoy: 'Dinamik: dokunduğun yerde açılır • Sabit: sol altta durur',
+          lblZoom: 'Kamera Yakınlığı', subZoom: 'Küçük ekranlarda daha geniş görüş alanı',
+          lblFps: 'FPS Göstergesi', subFps: 'Performansı izlemek için kare hızı',
+          lblFull: 'Tam Ekran', subFull: 'Masaüstünde F11 ile de açılır',
+          lblUpdate: 'Güncelleme Kontrolü', checkUpdate: 'Kontrol Et',
+          lblReset: 'Kaydı Sıfırla', subReset: 'Tüm kristaller ve açılanlar silinir',
+          resetBtn: 'Sıfırla', resetSure: 'EMİN MİSİN?', close: 'KAPAT',
+          on: 'AÇIK', off: 'KAPALI', high: 'YÜKSEK', low: 'DÜŞÜK', dyn: 'DİNAMİK', fix: 'SABİT', open: 'AÇ', exit: 'ÇIK',
+          levelUp: 'SEVİYE ATLADIN', levelUpSub: 'Bir silah veya kadim büyü kitabı seç',
+          merchantTitle: 'GEZGİN SATICI', merchantWarn: '1 eşya alınca satıcı kaybolur!', leave: 'Ayrıl', reroll: 'Yenile', gold: 'Altın',
+          pauseTitle: 'DURAKLATILDI', pauseDesc: 'Anlık Karakter İstatistiklerin & Yadigârların', pauseRelics: 'TOPLANAN SATICI YADİGÂRLARI',
+          settingsBtn: 'Ayarlar', mainMenu: 'Ana Menü', resume: 'DEVAM ET', returnMenu: 'ANA MENÜYE DÖN', awesome: 'HARİKA!',
+          modes: { story: ['HİKAYE MODU', '3 Aşama • Her aşama 6x güçlü'], endless: ['SONSUZ MOD', 'Bitmeyen dalgalar • Rekor kır'] },
+          diffs: { easy: ['Kolay', 'Rahat'], normal: ['Normal', 'Dengeli'], hard: ['Zor', 'x1.5 Kristal'], nightmare: ['Kâbus', 'x2.2 Kristal'] },
+          biomes: { forest: 'Kadim Büyülü Orman', temple: 'Güneşsiz Tapınak Avlusu', ruins: 'Kristal Harabeler', graveyard: 'Lanetli Mezarlık', volcano: 'Kül Volkanı' },
+          select: 'SEÇ', selected: 'SEÇİLİ ✓', unlock: 'AÇ', lvPrefix: 'SV',
+          buffHaste: 'HIZ +75%', buffFrenzy: 'SALDIRI HIZI', buffTime: 'ZAMAN DURDU'
+        },
+        en: {
+          subtitle: '6-Minute Dark Fantasy Roguelite Survival',
+          tabs: { chars: 'Heroes', slots: 'Slots', weapons: 'Weapons', books: 'Books', ach: 'Achievements' },
+          startBtn: 'ENTER THE SHADOWS',
+          settingsTitle: 'SETTINGS', settingsDesc: 'Language, audio, visual effects & save data',
+          lblLang: 'Language / Dil', subLang: 'Choose game interface language',
+          lblSfx: 'Sound Effects (SFX)', subSfx: 'Weapon, crit, crystal and boss audio',
+          lblAmb: 'Ambient Music', subAmb: 'Looping dark fantasy atmosphere track',
+          lblShake: 'Screen Shake', subShake: 'Camera shake on crits and boss slams',
+          lblDmg: 'Damage Numbers', subDmg: 'Floating damage and EXECUTE popups',
+          lblPart: 'Particle Quality', subPart: 'Spell, smoke and explosion VFX density',
+          lblVib: 'Vibration', subVib: 'Mobile haptics on damage and bosses',
+          lblJoy: 'Joystick Mode', subJoy: 'Dynamic: spawns on touch • Fixed: bottom-left',
+          lblZoom: 'Camera Zoom', subZoom: 'Wider field of view on smaller screens',
+          lblFps: 'FPS Counter', subFps: 'Display frame rate and enemy count',
+          lblFull: 'Fullscreen', subFull: 'Also toggled with F11 on desktop',
+          lblUpdate: 'Check for Updates', checkUpdate: 'Check Now',
+          lblReset: 'Reset Save Data', subReset: 'Clears all crystals and unlocks',
+          resetBtn: 'Reset', resetSure: 'ARE YOU SURE?', close: 'CLOSE',
+          on: 'ON', off: 'OFF', high: 'HIGH', low: 'LOW', dyn: 'DYNAMIC', fix: 'FIXED', open: 'OPEN', exit: 'EXIT',
+          levelUp: 'LEVEL UP', levelUpSub: 'Choose a weapon or ancient spell book',
+          merchantTitle: 'WANDERING MERCHANT', merchantWarn: 'Merchant vanishes after 1 purchase!', leave: 'Leave', reroll: 'Reroll', gold: 'Gold',
+          pauseTitle: 'PAUSED', pauseDesc: 'Current Hero Stats & Collected Relics', pauseRelics: 'COLLECTED MERCHANT RELICS',
+          settingsBtn: 'Settings', mainMenu: 'Main Menu', resume: 'RESUME', returnMenu: 'RETURN TO MENU', awesome: 'AWESOME!',
+          modes: { story: ['STORY MODE', '3 Stages • 6x stronger per stage'], endless: ['ENDLESS MODE', 'Infinite waves • Beat your record'] },
+          diffs: { easy: ['Easy', 'Relaxed'], normal: ['Normal', 'Balanced'], hard: ['Hard', 'x1.5 Crystals'], nightmare: ['Nightmare', 'x2.2 Crystals'] },
+          biomes: { forest: 'Ancient Enchanted Forest', temple: 'Sunless Temple Courtyard', ruins: 'Crystal Ruins', graveyard: 'Cursed Graveyard', volcano: 'Ash Volcano' },
+          select: 'SELECT', selected: 'SELECTED ✓', unlock: 'UNLOCK', lvPrefix: 'LV',
+          buffHaste: 'HASTE +75%', buffFrenzy: 'FRENZY', buffTime: 'TIME STOP'
+        }
+      };
+
+      function getLang() { return save.settings.lang === 'en' ? 'en' : 'tr'; }
+      function T() { return I18N[getLang()]; }
+
+      function applyLanguage() {
+        const tr = T();
+        const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+        setTxt('menuSubtitleText', tr.subtitle);
+        setTxt('menuLangBtn', getLang().toUpperCase());
+        setTxt('startBtn', tr.startBtn);
+        document.querySelectorAll('.tab-btn').forEach(b => { if (tr.tabs[b.dataset.tab]) b.textContent = tr.tabs[b.dataset.tab]; });
+        setTxt('settingsTitle', tr.settingsTitle); setTxt('settingsDesc', tr.settingsDesc);
+        setTxt('lblLang', tr.lblLang); setTxt('subLang', tr.subLang);
+        setTxt('lblSfx', tr.lblSfx); setTxt('subSfx', tr.subSfx);
+        setTxt('lblAmb', tr.lblAmb); setTxt('subAmb', tr.subAmb);
+        setTxt('lblShake', tr.lblShake); setTxt('subShake', tr.subShake);
+        setTxt('lblDmg', tr.lblDmg); setTxt('subDmg', tr.subDmg);
+        setTxt('lblPart', tr.lblPart); setTxt('subPart', tr.subPart);
+        setTxt('lblVib', tr.lblVib); setTxt('subVib', tr.subVib);
+        setTxt('lblJoy', tr.lblJoy); setTxt('subJoy', tr.subJoy);
+        setTxt('lblZoom', tr.lblZoom); setTxt('subZoom', tr.subZoom);
+        setTxt('lblFps', tr.lblFps); setTxt('subFps', tr.subFps);
+        setTxt('lblFull', tr.lblFull); setTxt('subFull', tr.subFull);
+        setTxt('lblUpdate', tr.lblUpdate); setTxt('checkUpdateBtn', tr.checkUpdate);
+        setTxt('lblReset', tr.lblReset); setTxt('subReset', tr.subReset);
+        setTxt('closeSettingsBtn', tr.close);
+        setTxt('levelUpTitle', tr.levelUp); setTxt('levelUpSub', tr.levelUpSub);
+        setTxt('merchantTitle', tr.merchantTitle); setTxt('merchantWarn', tr.merchantWarn);
+        setTxt('closeShopBtn', tr.leave); setTxt('closeChestLootBtn', tr.awesome);
+        setTxt('pauseTitle', tr.pauseTitle); setTxt('pauseDesc', tr.pauseDesc); setTxt('pauseRelicsLabel', tr.pauseRelics);
+        setTxt('pauseSettingsBtn', tr.settingsBtn); setTxt('quitToMenuBtn', tr.mainMenu);
+        setTxt('resumeBtn', tr.resume); setTxt('returnMenuBtn', tr.returnMenu);
+        // Sync dynamic biome / mode / difficulty names
+        for (const k of Object.keys(BIOMES)) if (tr.biomes[k]) BIOMES[k].name = tr.biomes[k];
+        for (const k of Object.keys(MODES)) if (tr.modes[k]) { MODES[k].name = tr.modes[k][0]; MODES[k].sub = tr.modes[k][1]; }
+        for (const k of Object.keys(DIFFICULTIES)) if (tr.diffs[k]) { DIFFICULTIES[k].name = tr.diffs[k][0]; DIFFICULTIES[k].sub = tr.diffs[k][1]; }
+        syncSettingsUI();
+        if (!game) renderMainMenu();
+      }
+
       let resetConfirm = false;
       function toggleFullscreen() {
         if (!document.fullscreenElement) {
@@ -2617,26 +2724,28 @@
         }
       }
       function syncSettingsUI() {
-        const s = save.settings;
-        const setToggle = (id, val, onTxt = 'AÇIK', offTxt = 'KAPALI') => {
+        const s = save.settings, tr = T();
+        const setToggle = (id, val, onTxt = tr.on, offTxt = tr.off) => {
           const el = document.getElementById(id);
           el.textContent = val ? onTxt : offTxt;
           el.classList.toggle('on', val);
         };
+        const ls = document.getElementById('setLangSel');
+        if (ls) ls.value = getLang();
         setToggle('setSfxBtn', s.sfx);
         setToggle('setAmbBtn', s.ambient);
         setToggle('setShakeBtn', s.shake);
         setToggle('setDmgBtn', s.dmgNumbers);
-        setToggle('setPartBtn', s.highParticles, 'YÜKSEK', 'DÜŞÜK');
+        setToggle('setPartBtn', s.highParticles, tr.high, tr.low);
         setToggle('setVibBtn', s.vibration);
-        setToggle('setJoyBtn', s.joyMode === 'dynamic', 'DİNAMİK', 'SABİT');
+        setToggle('setJoyBtn', s.joyMode === 'dynamic', tr.dyn, tr.fix);
         setToggle('setFpsBtn', s.showFps);
         document.getElementById('setZoomSel').value = s.zoom || 'auto';
         const fRow = document.getElementById('fullscreenRow');
         if (!document.documentElement.requestFullscreen) fRow.style.display = 'none';
-        else setToggle('setFullBtn', !!document.fullscreenElement, 'ÇIK', 'AÇ');
+        else setToggle('setFullBtn', !!document.fullscreenElement, tr.exit, tr.open);
         const rb = document.getElementById('resetSaveBtn');
-        rb.textContent = resetConfirm ? 'EMİN MİSİN?' : 'Sıfırla';
+        rb.textContent = resetConfirm ? tr.resetSure : tr.resetBtn;
       }
 
       function openSettings() {
@@ -2658,6 +2767,14 @@
       document.getElementById('pauseSettingsBtn').onclick = openSettings;
       document.getElementById('closeSettingsBtn').onclick = closeSettings;
 
+      document.getElementById('menuLangBtn').onclick = () => {
+        save.settings.lang = getLang() === 'tr' ? 'en' : 'tr';
+        persistSave(); applyLanguage();
+      };
+      document.getElementById('setLangSel').onchange = (e) => {
+        save.settings.lang = e.target.value === 'en' ? 'en' : 'tr';
+        persistSave(); applyLanguage();
+      };
       document.getElementById('setSfxBtn').onclick = () => { save.settings.sfx = !save.settings.sfx; persistSave(); syncSettingsUI(); Sound.init(); };
       document.getElementById('setAmbBtn').onclick = () => { save.settings.ambient = !save.settings.ambient; persistSave(); syncSettingsUI(); Sound.init(); };
       document.getElementById('setShakeBtn').onclick = () => { save.settings.shake = !save.settings.shake; persistSave(); syncSettingsUI(); };
@@ -2796,7 +2913,7 @@
             if (owned) {
               const btn = document.createElement('button');
               btn.className = `btn-select ${selected ? 'active-sel' : ''}`;
-              btn.textContent = selected ? 'SEÇİLİ ✓' : 'SEÇ';
+              btn.textContent = selected ? T().selected : T().select;
               card.onclick = () => { save.selectedChar = ch.id; persistSave(); renderMainMenu(); };
               card.appendChild(btn);
             } else {
@@ -2812,7 +2929,7 @@
               } else {
                 btn.className = 'btn-buy-crystal';
                 btn.disabled = save.crystals < ch.cost;
-                btn.innerHTML = `${SVG.crystal} ${ch.cost} AÇ`;
+                btn.innerHTML = `${SVG.crystal} ${ch.cost} ${T().unlock}`;
                 btn.onclick = (e) => {
                   e.stopPropagation();
                   if (save.crystals < ch.cost) return;
@@ -4479,10 +4596,13 @@
           if (dist < e.r + p.r - 2) damagePlayer(e.dmg);
         }
 
-        // Player Projectiles (Spatial-grid accelerated + Piercing support)
+        // Player Projectiles (Spatial-grid accelerated + Piercing + Fireball Embers)
         for (let i = game.projectiles.length - 1; i >= 0; i--) {
           const pr = game.projectiles[i];
           pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
+          if (pr.kind === 'fireball' && Math.random() < 0.45 && game.particles.length < (save.settings.highParticles ? 180 : 65)) {
+            game.particles.push({ x: pr.x + (Math.random() - 0.5) * 6, y: pr.y + (Math.random() - 0.5) * 6, vx: -pr.vx * 0.12 + (Math.random() - 0.5) * 30, vy: -pr.vy * 0.12 + (Math.random() - 0.5) * 30, r: 2.2, color: '#fb923c', life: 0.24, maxLife: 0.24 });
+          }
           if (pr.life <= 0) { game.projectiles.splice(i, 1); continue; }
           let remove = false;
           queryEnemies(pr.x, pr.y, pr.r, (e) => {
@@ -4495,11 +4615,14 @@
             } else if (pr.kind === 'bone') {
               pr.hitSet.add(e);
               damageEnemy(e, pr.dmg);
+              spawnParticles(pr.x, pr.y, '#a3e635', 3, 95);
               pr.pierce--;
               if (pr.pierce <= 0) { remove = true; return false; }
               return true;
             } else {
               damageEnemy(e, pr.dmg);
+              spawnParticles(pr.x, pr.y, pr.kind === 'arrow' ? '#d8b4fe' : '#38bdf8', 3, 95);
+              game.effects.push({ type: 'ring', x: pr.x, y: pr.y, r: 0, maxR: 16, color: pr.kind === 'arrow' ? '#c4b5fd' : '#38bdf8', life: 0.14, maxLife: 0.14 });
               remove = true; return false;
             }
           });
@@ -4536,9 +4659,10 @@
           if (d2 < grabR2) {
             if (g.type === 'xp') {
               p.xp += g.val * game.stats.xpMult; Sound.play('xp');
+              if (Math.random() < 0.45) spawnParticles(p.x, p.y, g.color || '#38bdf8', 2, 60);
               if (p.xp >= p.xpToNext) { p.xp -= p.xpToNext; p.level++; p.xpToNext = Math.round(p.xpToNext * 1.28 + 12); openLevelUp(); }
-            } else if (g.type === 'gold') { game.gold += g.val; save.stats.totalGold += g.val; Sound.play('gold'); }
-            else if (g.type === 'crystal') { game.runCrystals += g.val; save.stats.crystalsEarned += g.val; Sound.play('crystal'); addFloat(p.x, p.y - 24, `+${g.val} Kristal`, '#e879f9', 14); }
+            } else if (g.type === 'gold') { game.gold += g.val; save.stats.totalGold += g.val; Sound.play('gold'); spawnParticles(p.x, p.y, '#fde047', 3, 75); }
+            else if (g.type === 'crystal') { game.runCrystals += g.val; save.stats.crystalsEarned += g.val; Sound.play('crystal'); spawnParticles(p.x, p.y, '#e879f9', 8, 120); addFloat(p.x, p.y - 24, `+${g.val} Kristal`, '#e879f9', 14); }
             game.gems.splice(i, 1);
           }
         }
@@ -4754,9 +4878,9 @@
       }
 
       function updateHUD() {
-        const p = game.player;
+        const p = game.player, tr = T();
         ui.xpBarFill.style.width = `${Math.min(100, (p.xp / p.xpToNext) * 100)}%`;
-        ui.lvlBadge.textContent = `SV ${p.level}`;
+        ui.lvlBadge.textContent = `${tr.lvPrefix} ${p.level}`;
         ui.goldCount.textContent = game.gold;
         ui.runCrystalCount.textContent = game.runCrystals;
         ui.killCount.textContent = game.kills;
@@ -4782,9 +4906,9 @@
         const ab = game.activeBuffs;
         if (ab && (ab.haste > 0 || ab.frenzy > 0 || ab.timeStop > 0)) {
           let html = '';
-          if (ab.haste > 0) html += `<div class="buff-pill haste">💨 HIZ +75% • ${ab.haste.toFixed(1)}s</div>`;
-          if (ab.frenzy > 0) html += `<div class="buff-pill frenzy">⚡ SALDIRI HIZI • ${ab.frenzy.toFixed(1)}s</div>`;
-          if (ab.timeStop > 0) html += `<div class="buff-pill timestop">⏳ ZAMAN DURDU • ${ab.timeStop.toFixed(1)}s</div>`;
+          if (ab.haste > 0) html += `<div class="buff-pill haste">💨 ${tr.buffHaste} • ${ab.haste.toFixed(1)}s</div>`;
+          if (ab.frenzy > 0) html += `<div class="buff-pill frenzy">⚡ ${tr.buffFrenzy} • ${ab.frenzy.toFixed(1)}s</div>`;
+          if (ab.timeStop > 0) html += `<div class="buff-pill timestop">⏳ ${tr.buffTime} • ${ab.timeStop.toFixed(1)}s</div>`;
           ui.activeBuffsHud.innerHTML = html;
         } else {
           ui.activeBuffsHud.innerHTML = '';
@@ -5225,11 +5349,19 @@
         for (let i = 0; i < game.gems.length; i++) {
           const g = game.gems[i];
           if (g.x < minX || g.x > maxX || g.y < minY || g.y > maxY) continue;
-          if (g.type === 'gold') { ctx.fillStyle = '#eab308'; ctx.beginPath(); ctx.arc(g.x, g.y, 5, 0, Math.PI * 2); ctx.fill(); }
+          if (g.type === 'gold') {
+            ctx.fillStyle = '#eab308'; ctx.beginPath(); ctx.arc(g.x, g.y, 5, 0, Math.PI * 2); ctx.fill();
+            if (((i + Math.floor(nowSec * 5)) % 7) === 0) {
+              ctx.fillStyle = '#fef9c3'; ctx.fillRect(g.x - 1, g.y - 3, 2, 2);
+            }
+          }
           else if (g.type === 'crystal') {
             ctx.fillStyle = 'rgba(34, 211, 238, 0.25)'; ctx.beginPath(); ctx.arc(g.x, g.y, 11, 0, Math.PI * 2); ctx.fill();
             ctx.fillStyle = '#d946ef';
             ctx.beginPath(); ctx.moveTo(g.x, g.y - 9); ctx.lineTo(g.x + 6, g.y); ctx.lineTo(g.x, g.y + 9); ctx.lineTo(g.x - 6, g.y); ctx.closePath(); ctx.fill();
+            const gl = 2 + Math.sin(nowSec * 8 + i) * 1.6;
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.moveTo(g.x - gl, g.y - 3); ctx.lineTo(g.x + gl, g.y - 3); ctx.moveTo(g.x, g.y - 3 - gl); ctx.lineTo(g.x, g.y - 3 + gl); ctx.stroke();
           } else {
             ctx.fillStyle = g.color;
             ctx.beginPath(); ctx.moveTo(g.x, g.y - 5.5); ctx.lineTo(g.x + 4.5, g.y); ctx.lineTo(g.x, g.y + 5.5); ctx.lineTo(g.x - 4.5, g.y); ctx.closePath(); ctx.fill();
@@ -5313,54 +5445,109 @@
           for (let i = 0; i < cnt; i++) {
             const a = game.axeAngle + (Math.PI * 2 / cnt) * i;
             const bx = p.x + Math.cos(a) * orbitR, by = p.y + Math.sin(a) * orbitR;
-            ctx.save(); ctx.translate(bx, by); ctx.rotate(a * 2.5);
-            ctx.fillStyle = '#94a3b8'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.6;
-            ctx.beginPath(); ctx.arc(0, 0, 10, -0.8, 0.8); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+            // Glowing cyan slash arc trail behind orbiting axe
+            ctx.save();
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.32)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.arc(p.x, p.y, orbitR, a - 0.45, a); ctx.stroke();
+            ctx.translate(bx, by); ctx.rotate(a * 3.2);
+            // Wooden handle
+            ctx.strokeStyle = '#92400e'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(-11, 0); ctx.lineTo(11, 0); ctx.stroke();
+            // Double-edged runic battle-axe blades
+            ctx.fillStyle = '#cbd5e1'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.arc(0, 0, 12, -0.95, 0.95); ctx.lineTo(3, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.arc(0, 0, 10, Math.PI - 0.85, Math.PI + 0.85); ctx.lineTo(-3, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#e0f2fe'; ctx.beginPath(); ctx.arc(0, 0, 2.8, 0, Math.PI * 2); ctx.fill();
             ctx.restore();
           }
         }
 
-        // 7. High-Detail Player Hero + HP Bar
+        // 7. High-Detail Player Hero + Buff Aura Sparkles + HP Bar
+        if (game.activeBuffs && (game.activeBuffs.frenzy > 0 || game.activeBuffs.haste > 0)) {
+          const bCol = game.activeBuffs.frenzy > 0 ? '#f97316' : '#38bdf8';
+          ctx.save();
+          ctx.strokeStyle = bCol; ctx.globalAlpha = 0.48 + Math.sin(nowSec * 12) * 0.2; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 26 + Math.sin(nowSec * 9) * 3, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        }
         drawHeroCharacter(ctx, game.charDef.id, p.x, p.y, 1.15, nowSec, p.hitFlash > 0, p.facingX, p.walkPhase, p.walkAmp || 0);
         const bw = 44, bh = 5, pct = Math.max(0, p.hp / p.maxHp);
         ctx.fillStyle = 'rgba(0,0,0,0.85)'; ctx.fillRect(p.x - bw / 2 - 1, p.y - 44, bw + 2, bh + 2);
         ctx.fillStyle = pct > 0.35 ? '#16a34a' : '#dc2626'; ctx.fillRect(p.x - bw / 2, p.y - 43, bw * pct, bh);
 
-        // 8. Projectiles & VFX (Motion trails, crackling lightning, crisp outlined damage)
+        // 8. Upgraded Projectiles & Micro-VFX (Layered comet tails, glowing cores, glints)
         for (let i = 0; i < game.projectiles.length; i++) {
           const pr = game.projectiles[i];
           if (pr.x < minX || pr.x > maxX || pr.y < minY || pr.y > maxY) continue;
           if (pr.kind === 'dagger') {
-            ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)'; ctx.lineWidth = 2.2;
-            ctx.beginPath(); ctx.moveTo(pr.x, pr.y); ctx.lineTo(pr.x - pr.vx * 0.035, pr.y - pr.vy * 0.035); ctx.stroke();
-            ctx.save(); ctx.translate(pr.x, pr.y); ctx.rotate(pr.ang);
-            ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.2;
-            ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(-6, 4); ctx.lineTo(-6, -4); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
-          } else if (pr.kind === 'bone') {
-            ctx.strokeStyle = 'rgba(163, 230, 53, 0.35)'; ctx.lineWidth = 2.6;
-            ctx.beginPath(); ctx.moveTo(pr.x, pr.y); ctx.lineTo(pr.x - pr.vx * 0.04, pr.y - pr.vy * 0.04); ctx.stroke();
-            ctx.save(); ctx.translate(pr.x, pr.y); ctx.rotate(pr.ang);
-            ctx.fillStyle = '#e7e5e4'; ctx.strokeStyle = '#a3e635'; ctx.lineWidth = 1.4;
-            ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-9, 3.5); ctx.lineTo(-9, -3.5); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
-          } else if (pr.kind === 'arrow') {
-            ctx.strokeStyle = 'rgba(196, 181, 253, 0.35)'; ctx.lineWidth = 1.8;
-            ctx.beginPath(); ctx.moveTo(pr.x, pr.y); ctx.lineTo(pr.x - pr.vx * 0.035, pr.y - pr.vy * 0.035); ctx.stroke();
-            ctx.save(); ctx.translate(pr.x, pr.y); ctx.rotate(pr.ang);
-            ctx.strokeStyle = '#e9d5ff'; ctx.lineWidth = 2.2;
-            ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(10, 0); ctx.moveTo(6, -3.5); ctx.lineTo(10, 0); ctx.lineTo(6, 3.5); ctx.stroke(); ctx.restore();
-          } else {
-            ctx.strokeStyle = 'rgba(249, 115, 22, 0.4)'; ctx.lineWidth = pr.r * 1.1; ctx.lineCap = 'round';
+            // Tapered shadow-cyan trail
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = 'rgba(14, 165, 233, 0.22)'; ctx.lineWidth = 7;
             ctx.beginPath(); ctx.moveTo(pr.x, pr.y); ctx.lineTo(pr.x - pr.vx * 0.055, pr.y - pr.vy * 0.055); ctx.stroke();
-            ctx.fillStyle = 'rgba(234, 88, 12, 0.32)'; ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.r * 1.55, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.r, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.r * 0.45, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = 'rgba(186, 230, 253, 0.65)'; ctx.lineWidth = 2.4;
+            ctx.beginPath(); ctx.moveTo(pr.x, pr.y); ctx.lineTo(pr.x - pr.vx * 0.032, pr.y - pr.vy * 0.032); ctx.stroke();
+            ctx.save(); ctx.translate(pr.x, pr.y); ctx.rotate(pr.ang);
+            // Sleek dark-steel blade + gold crossguard + bright tip glint
+            ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-4, 4.5); ctx.lineTo(-7, 0); ctx.lineTo(-4, -4.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#e0f2fe'; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(1, 2); ctx.lineTo(1, -2); ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-4, -4.5); ctx.lineTo(-4, 4.5); ctx.stroke();
+            ctx.restore();
+          } else if (pr.kind === 'bone') {
+            // Toxic-lime necromantic slipstream
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = 'rgba(132, 204, 22, 0.24)'; ctx.lineWidth = 8;
+            ctx.beginPath(); ctx.moveTo(pr.x, pr.y); ctx.lineTo(pr.x - pr.vx * 0.06, pr.y - pr.vy * 0.06); ctx.stroke();
+            ctx.strokeStyle = 'rgba(217, 249, 157, 0.65)'; ctx.lineWidth = 2.6;
+            ctx.beginPath(); ctx.moveTo(pr.x, pr.y); ctx.lineTo(pr.x - pr.vx * 0.035, pr.y - pr.vy * 0.035); ctx.stroke();
+            ctx.save(); ctx.translate(pr.x, pr.y); ctx.rotate(pr.ang);
+            ctx.fillStyle = '#f5f5f4'; ctx.strokeStyle = '#65a30d'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(17, 0); ctx.lineTo(3, 5); ctx.lineTo(5, 2); ctx.lineTo(-11, 2.2); ctx.lineTo(-11, -2.2); ctx.lineTo(5, -2); ctx.lineTo(3, -5); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#bef264'; ctx.beginPath(); ctx.arc(10, 0, 2.2, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          } else if (pr.kind === 'arrow') {
+            // Radiant starlight crescent-arrow trail
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = 'rgba(167, 139, 250, 0.26)'; ctx.lineWidth = 6;
+            ctx.beginPath(); ctx.moveTo(pr.x, pr.y); ctx.lineTo(pr.x - pr.vx * 0.055, pr.y - pr.vy * 0.055); ctx.stroke();
+            ctx.strokeStyle = 'rgba(243, 232, 255, 0.78)'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(pr.x, pr.y); ctx.lineTo(pr.x - pr.vx * 0.03, pr.y - pr.vy * 0.03); ctx.stroke();
+            ctx.save(); ctx.translate(pr.x, pr.y); ctx.rotate(pr.ang);
+            ctx.strokeStyle = '#f3e8ff'; ctx.lineWidth = 2.2;
+            ctx.beginPath(); ctx.moveTo(-11, 0); ctx.lineTo(12, 0); ctx.stroke();
+            // Glowing moon crescent tip + fletching
+            ctx.fillStyle = '#e9d5ff'; ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(6, -5); ctx.lineTo(8, 0); ctx.lineTo(6, 5); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = '#c4b5fd'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(-12, -3.5); ctx.moveTo(-8, 0); ctx.lineTo(-12, 3.5); ctx.stroke();
+            ctx.restore();
+          } else {
+            // Blazing multi-layered Fireball comet
+            const flk = 1 + Math.sin(nowSec * 36 + i) * 0.14;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = 'rgba(234, 88, 12, 0.26)'; ctx.lineWidth = pr.r * 2.1;
+            ctx.beginPath(); ctx.moveTo(pr.x, pr.y); ctx.lineTo(pr.x - pr.vx * 0.085, pr.y - pr.vy * 0.085); ctx.stroke();
+            ctx.strokeStyle = 'rgba(251, 146, 60, 0.58)'; ctx.lineWidth = pr.r * 1.15;
+            ctx.beginPath(); ctx.moveTo(pr.x, pr.y); ctx.lineTo(pr.x - pr.vx * 0.05, pr.y - pr.vy * 0.05); ctx.stroke();
+            ctx.fillStyle = 'rgba(234, 88, 12, 0.28)'; ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.r * 1.75 * flk, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.r * flk, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.r * 0.56, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.r * 0.25, 0, Math.PI * 2); ctx.fill();
           }
         }
         for (let i = 0; i < game.enemyProjectiles.length; i++) {
           const ep = game.enemyProjectiles[i];
           if (ep.x < minX || ep.x > maxX || ep.y < minY || ep.y > maxY) continue;
+          // Directional energy comet tail + glowing halo + crisp core
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = ep.color; ctx.globalAlpha = ep.homing ? 0.42 : 0.28; ctx.lineWidth = ep.r * 1.5;
+          ctx.beginPath(); ctx.moveTo(ep.x, ep.y); ctx.lineTo(ep.x - ep.vx * (ep.homing ? 0.095 : 0.055), ep.y - ep.vy * (ep.homing ? 0.095 : 0.055)); ctx.stroke();
+          ctx.globalAlpha = 0.28; ctx.fillStyle = ep.color;
+          ctx.beginPath(); ctx.arc(ep.x, ep.y, ep.r * 1.65, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 1;
           ctx.fillStyle = ep.color; ctx.beginPath(); ctx.arc(ep.x, ep.y, ep.r, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.4; ctx.stroke();
+          ctx.fillStyle = '#fef9c3'; ctx.beginPath(); ctx.arc(ep.x, ep.y, ep.r * 0.42, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; ctx.stroke();
         }
         for (let i = 0; i < game.effects.length; i++) {
           const ef = game.effects[i], a = Math.max(0, ef.life / ef.maxLife);
@@ -5541,7 +5728,7 @@
       window.onload = () => {
         document.getElementById('appVerBadge').textContent = `v${APP_VERSION}`;
         document.getElementById('updateSub').textContent = `Mevcut sürüm: v${APP_VERSION}`;
-        renderMainMenu();
+        applyLanguage();
         lastTime = performance.now();
         requestAnimationFrame(loop);
         initUpdater();
