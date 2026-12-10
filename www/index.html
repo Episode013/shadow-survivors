@@ -887,6 +887,21 @@
     .buff-pill.haste { border-color: #38bdf8; color: #bae6fd; }
     .buff-pill.frenzy { border-color: #f97316; color: #fed7aa; }
     .buff-pill.timestop { border-color: #c084fc; color: #f3e8ff; box-shadow: 0 0 18px rgba(192,132,252,0.55); }
+    #bountyHud { position: absolute; left: calc(14px + var(--sal)); top: calc(146px + var(--sat)); max-width: 245px; padding: 7px 11px; border-radius: 10px; background: rgba(10,12,18,0.88); border: 1.5px solid #f59e0b; color: #fef3c7; font-size: 0.72rem; display: none; pointer-events: none; z-index: 6; box-shadow: 0 6px 18px rgba(0,0,0,0.65); }
+    #bountyHud.show { display: block; }
+    .bounty-head { display: flex; justify-content: space-between; font-weight: 800; color: #facc15; margin-bottom: 3px; }
+    .bounty-bar { height: 5px; border-radius: 99px; background: rgba(255,255,255,0.12); overflow: hidden; margin-top: 4px; }
+    .bounty-bar > div { height: 100%; background: linear-gradient(90deg, #f59e0b, #fde047); transition: width 0.15s; }
+    #dashBtn { position: absolute; right: calc(18px + var(--sar)); bottom: calc(22px + var(--sab)); width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(56,189,248,0.38), rgba(10,15,26,0.88)); border: 2px solid #38bdf8; color: #e0f2fe; font-family: 'Cinzel', serif; font-weight: 800; font-size: 0.72rem; letter-spacing: 0.5px; cursor: pointer; pointer-events: auto; z-index: 7; box-shadow: 0 4px 18px rgba(56,189,248,0.35); display: flex; flex-direction: column; align-items: center; justify-content: center; user-select: none; -webkit-tap-highlight-color: transparent; }
+    #dashBtn:active { transform: scale(0.92); }
+    #dashBtn.cd { border-color: #475569; color: #94a3b8; background: rgba(10,12,18,0.82); box-shadow: none; }
+    #dashBtn small { font-family: 'Inter', sans-serif; font-size: 0.62rem; opacity: 0.85; }
+    .dps-report { margin: 10px 0 12px; display: flex; flex-direction: column; gap: 6px; max-height: 155px; overflow-y: auto; }
+    .dps-row { display: flex; align-items: center; gap: 8px; background: rgba(15,23,42,0.7); border: 1px solid rgba(148,163,184,0.18); border-radius: 8px; padding: 5px 8px; font-size: 0.72rem; }
+    .dps-bar-wrap { flex: 1; }
+    .dps-top { display: flex; justify-content: space-between; margin-bottom: 3px; color: #e2e8f0; font-weight: 700; }
+    .dps-bar { height: 6px; border-radius: 99px; background: rgba(255,255,255,0.1); overflow: hidden; }
+    .dps-bar > div { height: 100%; background: linear-gradient(90deg, #f59e0b, #ef4444); border-radius: 99px; }
 
     .setting-row select { background: #1e293b; color: #e2e8f0; border: 1px solid rgba(148,163,184,.35); border-radius: 5px; padding: 6px 8px; font-size: 11px; font-weight: 800; }
 
@@ -986,6 +1001,8 @@
       <p id="bannerSub">Karanlık güçler dört bir yandan akın ediyor!</p>
     </div>
     <div id="activeBuffsHud"></div>
+    <div id="bountyHud"></div>
+    <button id="dashBtn" title="Dash (Space / Shift)"><span>DASH</span><small id="dashCdTxt">SPACE</small></button>
     <div id="stageClearBanner">Ayin alanına git ve portaldan geç!</div>
   </div>
 
@@ -1010,6 +1027,7 @@
 
       <div class="menu-tabs">
         <button class="tab-btn active" data-tab="chars">Karakterler</button>
+        <button class="tab-btn" data-tab="talents">Yetenekler</button>
         <button class="tab-btn" data-tab="slots">Slotlar</button>
         <button class="tab-btn" data-tab="weapons">Silahlar</button>
         <button class="tab-btn" data-tab="books">Kitaplar</button>
@@ -1162,6 +1180,7 @@
         <div class="modal-desc" id="endSubtitle">Gölgeler seni yuttu...</div>
       </div>
       <div class="stats-grid" id="endStatsGrid"></div>
+      <div id="endDpsWrap"></div>
       <button class="btn-primary" id="returnMenuBtn">ANA MENÜYE DÖN</button>
     </div>
   </div>
@@ -1174,7 +1193,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = '2.7.1';
+      const APP_VERSION = '2.7.5';
 
       // =========================================================================
       // 1. CRISP DARK-FANTASY SVG ICONS
@@ -1226,6 +1245,7 @@
         unlockedWeapons: ['dagger', 'fireball', 'axe'],
         unlockedBooks: ['speed', 'crit', 'power', 'fortune'],
         achievements: [],
+        talents: { dmg: 0, hp: 0, speed: 0, gold: 0, luck: 0, revive: 0 },
         mapProgress: {},
         stats: { ...DEFAULT_STATS, killsByType: {} },
         settings: { lang: 'tr', sfx: true, ambient: true, shake: true, dmgNumbers: true, highParticles: true, vibration: true, joyMode: 'dynamic', zoom: 'auto', showFps: false }
@@ -1254,6 +1274,7 @@
             unlockedWeapons: arr(p.unlockedWeapons, ['dagger', 'fireball', 'axe']),
             unlockedBooks: books,
             achievements: arr(p.achievements, []),
+            talents: { dmg: 0, hp: 0, speed: 0, gold: 0, luck: 0, revive: 0, ...(p.talents || {}) },
             mapProgress: (p.mapProgress && typeof p.mapProgress === 'object') ? p.mapProgress : {},
             stats: st,
             settings: { ...DEFAULT_SAVE.settings, ...(p.settings || {}) }
@@ -1508,6 +1529,15 @@
         for (const it of list) { r -= it[1]; if (r <= 0) return it[0]; }
         return list[0][0];
       }
+
+      const TALENTS_DEF = [
+        { id: 'dmg',    icon: '⚔️', max: 5, baseCost: 12, name: () => L('Kadim Kudret', 'Ancient Might'),      desc: (lvl) => L(`+%${lvl * 6} Başlangıç Hasarı (+%6/sv)`, `+${lvl * 6}% Base Damage (+6%/lv)`) },
+        { id: 'hp',     icon: '❤️', max: 5, baseCost: 10, name: () => L('Demir Kan', 'Iron Blood'),            desc: (lvl) => L(`+${lvl * 20} Başlangıç Maks Can (+20/sv)`, `+${lvl * 20} Base Max HP (+20/lv)`) },
+        { id: 'speed',  icon: '💨', max: 5, baseCost: 12, name: () => L('Gölge Adımı', 'Shadow Step'),         desc: (lvl) => L(`+%${lvl * 4} Hız & -${(lvl * 0.2).toFixed(1)}s Dash (+%4/sv)`, `+${lvl * 4}% Speed & -${(lvl * 0.2).toFixed(1)}s Dash CD`) },
+        { id: 'gold',   icon: '💰', max: 5, baseCost: 14, name: () => L('Altın Hırsı', 'Golden Greed'),        desc: (lvl) => L(`+%${lvl * 10} Altın & XP Kazancı (+%10/sv)`, `+${lvl * 10}% Gold & XP Gain (+10%/lv)`) },
+        { id: 'luck',   icon: '🍀', max: 5, baseCost: 15, name: () => L('Kaderin Lütfu', "Fate's Favor"),      desc: (lvl) => L(`+%${lvl * 5} Başlangıç Şansı (+%5/sv)`, `+${lvl * 5}% Base Luck (+5%/lv)`) },
+        { id: 'revive', icon: '🔥', max: 1, baseCost: 80, name: () => L('Ölümsüz Kıvılcım', 'Undying Spark'),  desc: (lvl) => L(`+${lvl} Yeniden Doğuş Hakkı`, `+${lvl} Extra Revive`) }
+      ];
 
       // =========================================================================
       // 4. PROCEDURAL WEB AUDIO (THROTTLED) & HAPTICS
@@ -2497,6 +2527,10 @@
         bannerSub: document.getElementById('bannerSub'),
         stageClearBanner: document.getElementById('stageClearBanner'),
         activeBuffsHud: document.getElementById('activeBuffsHud'),
+        bountyHud: document.getElementById('bountyHud'),
+        dashBtn: document.getElementById('dashBtn'),
+        dashCdTxt: document.getElementById('dashCdTxt'),
+        endDpsWrap: document.getElementById('endDpsWrap'),
         swarmOverlay: document.getElementById('swarmOverlay'),
         mainMenuScreen: document.getElementById('mainMenuScreen'),
         bankCrystals: document.getElementById('bankCrystals'),
@@ -2616,7 +2650,7 @@
       const I18N = {
         tr: {
           subtitle: '6 Dakikalık Karanlık Fantezi Hayatta Kalma',
-          tabs: { chars: 'Karakterler', slots: 'Slotlar', weapons: 'Silahlar', books: 'Kitaplar', ach: 'Başarımlar' },
+          tabs: { chars: 'Karakterler', talents: 'Yetenekler', slots: 'Slotlar', weapons: 'Silahlar', books: 'Kitaplar', ach: 'Başarımlar' },
           startBtn: 'KARANLIĞA ADIM AT',
           settingsTitle: 'AYARLAR', settingsDesc: 'Dil, ses, görsel efektler ve kayıt yönetimi',
           lblLang: 'Dil / Language', subLang: 'Oyun arayüz dilini seç',
@@ -2646,7 +2680,7 @@
         },
         en: {
           subtitle: '6-Minute Dark Fantasy Roguelite Survival',
-          tabs: { chars: 'Heroes', slots: 'Slots', weapons: 'Weapons', books: 'Books', ach: 'Achievements' },
+          tabs: { chars: 'Heroes', talents: 'Talents', slots: 'Slots', weapons: 'Weapons', books: 'Books', ach: 'Achievements' },
           startBtn: 'ENTER THE SHADOWS',
           settingsTitle: 'SETTINGS', settingsDesc: 'Language, audio, visual effects & save data',
           lblLang: 'Language / Dil', subLang: 'Choose game interface language',
@@ -3134,7 +3168,31 @@
           const list = document.createElement('div');
           list.className = 'shop-list';
 
-          if (activeMenuTab === 'slots') {
+          if (activeMenuTab === 'talents') {
+            for (const tl of TALENTS_DEF) {
+              const cur = (save.talents && save.talents[tl.id]) || 0;
+              const cost = tl.baseCost * (cur + 1);
+              const row = document.createElement('div');
+              row.className = 'shop-row-card';
+              row.innerHTML = `<div class="shop-icon" style="font-size:1.35rem;">${tl.icon}</div><div class="shop-info"><div class="shop-name">${tl.name()} (${cur} / ${tl.max})</div><div class="shop-desc">${tl.desc(cur)}</div></div>`;
+              if (cur >= tl.max) row.innerHTML += `<span class="badge-owned">${L('MAKS', 'MAX')}</span>`;
+              else {
+                const btn = document.createElement('button');
+                btn.className = 'btn-buy-crystal'; btn.disabled = save.crystals < cost;
+                btn.innerHTML = `${SVG.crystal} ${cost}`;
+                btn.onclick = () => {
+                  if (save.crystals < cost) return;
+                  save.crystals -= cost;
+                  save.talents[tl.id] = cur + 1;
+                  persistSave(); Sound.init(); Sound.play('buy');
+                  showToast(`${tl.name()} Lv.${cur + 1}!`);
+                  renderMainMenu();
+                };
+                row.appendChild(btn);
+              }
+              list.appendChild(row);
+            }
+          } else if (activeMenuTab === 'slots') {
             const wCost = (save.weaponSlots - 1) * 18, bCost = (save.bookSlots - 1) * 16;
             const addSlot = (title, cur, max, cost, onBuy) => {
               const row = document.createElement('div');
@@ -3258,10 +3316,14 @@
           pouches: [], nextPouchTime: 25,
           buffDrops: [], nextBuffDropTime: 60, buffDropReady: false,
           activeBuffs: { haste: 0, frenzy: 0, timeStop: 0 },
+          dashGhosts: [],
+          hazards: [], nextHazardTime: 30, mistTimer: 0,
+          bounty: null, nextBountyTime: 48,
+          weaponDamage: {},
           shrines: [], nextShrineTime: 65,
           chests: [], chestsOpened: 0, nextChestTime: 55,
           camX: 0, camY: 0, dustTimer: 0,
-          player: { x: 0, y: 0, facingX: 1, facingY: 0, r: 15, hp: 100, maxHp: 100, xp: 0, xpToNext: 22, level: 1, invuln: 0, hitFlash: 0, walkPhase: 0, walkAmp: 0 },
+          player: { x: 0, y: 0, facingX: 1, facingY: 0, r: 15, hp: 100, maxHp: 100, xp: 0, xpToNext: 22, level: 1, invuln: 0, hitFlash: 0, walkPhase: 0, walkAmp: 0, dashCd: 0, dashMaxCd: 3.5, dashTimer: 0, dashVx: 0, dashVy: 0 },
           stats: {
             moveSpeed: 185, attackSpeed: 1.0, damageMult: 1.0, critChance: 0.08, critMult: 1.8,
             areaMult: 1.0, pickupRange: 80, armor: 0, lifesteal: 0, regen: 0.4, dodge: 0,
@@ -3277,6 +3339,14 @@
           hudTimer: 0
         };
         charDef.apply(state.stats, state.player);
+        // Apply Permanent Meta-Talents!
+        const tl = save.talents || {};
+        if (tl.dmg) state.stats.damageMult += tl.dmg * 0.06;
+        if (tl.hp) { state.player.maxHp += tl.hp * 20; state.player.hp += tl.hp * 20; }
+        if (tl.speed) { state.stats.moveSpeed *= (1 + tl.speed * 0.04); state.player.dashMaxCd = Math.max(2.0, 3.5 - tl.speed * 0.2); }
+        if (tl.gold) { state.stats.goldMult += tl.gold * 0.10; state.stats.xpMult += tl.gold * 0.10; }
+        if (tl.luck) state.stats.luck += tl.luck * 0.05;
+        if (tl.revive) state.stats.revives += tl.revive;
         for (let i = 0; i < 4; i++) spawnShrineInState(state, 360 + i * 240, 520 + i * 240);
         for (let i = 0; i < 5; i++) spawnChestInState(state, 300 + i * 210, 480 + i * 220);
         return state;
@@ -3351,6 +3421,9 @@
         game.pouches = [];
         game.nextPouchTime = 25;
         game.buffDrops = [];
+        game.hazards = [];
+        game.nextHazardTime = 28;
+        game.mistTimer = 0;
         game.shrines = [];
         game.nextShrineTime = 65;
         game.chests = [];
@@ -3412,6 +3485,9 @@
           else if (game.state === 'paused') closePause();
           else if (game.state === 'shop' && e.code === 'Escape') ui.closeShopBtn.click();
           return;
+        }
+        if (game.state === 'playing' && (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight')) {
+          e.preventDefault(); triggerDash(); return;
         }
         if (game.state === 'levelup') {
           const idx = e.code === 'Digit1' ? 0 : e.code === 'Digit2' ? 1 : e.code === 'Digit3' ? 2 : -1;
@@ -3524,11 +3600,31 @@
         if (save.settings.shake) game.shake = Math.max(game.shake, amt);
       }
 
-      function damageEnemy(enemy, rawDmg, kx = 0, ky = 0) {
+      function triggerDash() {
+        if (!game || game.state !== 'playing') return;
+        const p = game.player;
+        if (p.dashCd > 0 || p.dashTimer > 0) return;
+        let dx = p.facingX || 1, dy = p.facingY || 0;
+        const l = Math.hypot(dx, dy) || 1;
+        dx /= l; dy /= l;
+        p.dashTimer = 0.18;
+        p.dashCd = p.dashMaxCd || 3.5;
+        p.dashVx = dx * game.stats.moveSpeed * 3.6;
+        p.dashVy = dy * game.stats.moveSpeed * 3.6;
+        p.invuln = Math.max(p.invuln, 0.28);
+        Sound.play('vanish'); Haptic.pulse('light');
+        game.effects.push({ type: 'ring', x: p.x, y: p.y, r: 0, maxR: 48, color: game.charDef.runeColor, life: 0.24, maxLife: 0.24 });
+        spawnParticles(p.x, p.y, game.charDef.runeColor, 10, 140);
+      }
+      ui.dashBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); triggerDash(); });
+
+      function damageEnemy(enemy, rawDmg, kx = 0, ky = 0, srcId = null) {
         if (!enemy || enemy.hp <= 0) return;
 
         // LEGENDARY RELIC: Azrail'in Mührü (5% instant execute on non-boss / non-miniboss)
         if (!enemy.isBoss && !enemy.isMiniBoss && game.stats.executeChance > 0 && Math.random() < game.stats.executeChance) {
+          const exDmg = Math.max(1, Math.round(enemy.hp));
+          if (srcId) game.weaponDamage[srcId] = (game.weaponDamage[srcId] || 0) + exDmg;
           enemy.hp = 0;
           save.stats.executes++;
           Sound.play('execute');
@@ -3536,15 +3632,22 @@
           addShake(5);
           game.effects.push({ type: 'ring', x: enemy.x, y: enemy.y, r: 0, maxR: 52, color: '#f59e0b', life: 0.3, maxLife: 0.3 });
           spawnParticles(enemy.x, enemy.y, '#c084fc', 14, 170);
-          addFloat(enemy.x, enemy.y - enemy.r - 4, 'İNFAZ!', '#facc15', 18);
+          addFloat(enemy.x, enemy.y - enemy.r - 4, L('İNFAZ!', 'EXECUTE!'), '#facc15', 18);
           onEnemyKilled(enemy);
           return;
         }
 
         const isCrit = Math.random() < game.stats.critChance;
-        let dmg = Math.round(rawDmg * game.stats.damageMult * (isCrit ? game.stats.critMult : 1));
+        // Astral Rift standing bonus (+40% damage while inside Ruins rift)
+        let riftBonus = 1.0;
+        for (let i = 0; i < game.hazards.length; i++) {
+          const hz = game.hazards[i];
+          if (hz.kind === 'rift' && Math.hypot(game.player.x - hz.x, game.player.y - hz.y) <= hz.r) { riftBonus = 1.4; break; }
+        }
+        let dmg = Math.round(rawDmg * game.stats.damageMult * riftBonus * (isCrit ? game.stats.critMult : 1));
         if (enemy.armor) dmg = Math.max(2, dmg - enemy.armor);
         dmg = Math.max(1, dmg);
+        if (srcId) game.weaponDamage[srcId] = (game.weaponDamage[srcId] || 0) + Math.min(dmg, Math.max(1, enemy.hp));
 
         enemy.hp -= dmg;
         enemy.hitFlash = 0.12;
@@ -3554,7 +3657,7 @@
         }
 
         if (isCrit) {
-          addFloat(enemy.x, enemy.y - enemy.r, `${dmg} KRİT!`, '#f59e0b', 16);
+          addFloat(enemy.x, enemy.y - enemy.r, `${dmg} ${L('KRİT!', 'CRIT!')}`, '#f59e0b', 16);
           Sound.play('crit'); addShake(3);
         } else {
           addFloat(enemy.x, enemy.y - enemy.r, `${dmg}`, '#e7e5e4', 12);
@@ -3565,6 +3668,7 @@
 
       function onEnemyKilled(enemy) {
         game.kills++;
+        if (game.bounty && game.bounty.kind === 'kills') game.bounty.cur++;
         save.stats.totalKills++;
         if (enemy.key) {
           save.stats.killsByType[enemy.key] = (save.stats.killsByType[enemy.key] || 0) + 1;
@@ -3705,6 +3809,10 @@
           p.invuln = 0.25; return;
         }
         const dmg = Math.max(1, Math.round(rawDmg - game.stats.armor));
+        if (game.bounty && game.bounty.kind === 'nohit') {
+          showToast(L('Mini Görev başarısız: Hasar aldın!', 'Bounty failed: You took damage!'));
+          game.bounty = null;
+        }
         p.hp -= dmg; p.invuln = 0.36; p.hitFlash = 0.18;
         addShake(7);
         Haptic.pulse('medium');
@@ -3795,7 +3903,7 @@
       function spawnMerchant() {
         const p = game.player, a = Math.random() * Math.PI * 2, d = 280 + Math.random() * 140;
         game.merchant = { x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, r: 62, progress: 0, pulse: 0, rerollCost: 15, offers: rollMerchantOffers() };
-        showToast('Gezgin Satıcı haritada belirdi! (Yanında 1.5s bekle)');
+        showToast(L('Gezgin Satıcı haritada belirdi! (Yanında 1.5s bekle)', 'Wandering Merchant appeared! (Stand nearby 1.5s)'));
         Sound.play('gold');
       }
 
@@ -3932,7 +4040,7 @@
               queryEnemies(bx, by, 17, (e) => {
                 if (!e.axeCd || e.axeCd <= 0) {
                   const ang = Math.atan2(e.y - p.y, e.x - p.x);
-                  damageEnemy(e, dmg, Math.cos(ang) * 9, Math.sin(ang) * 9);
+                  damageEnemy(e, dmg, Math.cos(ang) * 9, Math.sin(ang) * 9, 'axe');
                   e.axeCd = 0.25;
                 }
               });
@@ -3968,7 +4076,7 @@
             queryEnemies(p.x, p.y, area, (e, dx, dy) => {
               let diff = Math.abs(Math.atan2(dy, dx) - ang);
               if (diff > Math.PI) diff = Math.PI * 2 - diff;
-              if (diff <= 1.18) damageEnemy(e, dmg, Math.cos(Math.atan2(dy, dx)) * 18, Math.sin(Math.atan2(dy, dx)) * 18);
+              if (diff <= 1.18) damageEnemy(e, dmg, Math.cos(Math.atan2(dy, dx)) * 18, Math.sin(Math.atan2(dy, dx)) * 18, 'scythe');
             });
           } else if (w.id === 'whip') {
             const len = def.area * (1 + (w.level - 1) * 0.14) * s.areaMult, dmg = def.dmg * (1 + (w.level - 1) * 0.20) * wDmgMult;
@@ -3978,7 +4086,7 @@
               game.effects.push({ type: 'whip', x: p.x, y: p.y, dir: d, len, life: 0.24, maxLife: 0.24 });
               queryEnemies(p.x + d * len * 0.5, p.y, len * 0.6, (e) => {
                 const dx = (e.x - p.x) * d, dy = Math.abs(e.y - p.y);
-                if (dx >= -10 && dx <= len + e.r && dy <= 28 * s.areaMult + e.r) damageEnemy(e, dmg, d * 12, 0);
+                if (dx >= -10 && dx <= len + e.r && dy <= 28 * s.areaMult + e.r) damageEnemy(e, dmg, d * 12, 0, 'whip');
               });
             }
           } else if (w.id === 'hammer') {
@@ -3988,14 +4096,14 @@
             for (const t of ts) {
               game.effects.push({ type: 'ring', x: t.x, y: t.y, r: 0, maxR: area, color: '#eab308', life: 0.3, maxLife: 0.3 });
               spawnParticles(t.x, t.y, '#fde047', 8, 145);
-              queryEnemies(t.x, t.y, area, (e) => damageEnemy(e, dmg));
+              queryEnemies(t.x, t.y, area, (e) => damageEnemy(e, dmg, 0, 0, 'hammer'));
             }
           } else if (w.id === 'lightning') {
             let curr = findNearest(1, 440)[0];
             if (!curr) { w.cd = 0.2; continue; }
             const dmg = def.dmg * (1 + (w.level - 1) * 0.18) * wDmgMult, hit = new Set([curr]);
             const pts = [{ x: p.x, y: p.y }, { x: curr.x, y: curr.y }];
-            damageEnemy(curr, dmg);
+            damageEnemy(curr, dmg, 0, 0, 'lightning');
             const jumpR = def.area * s.areaMult;
             for (let jump = 0; jump < w.level + s.bonusProj; jump++) {
               let best = null, bestD2 = jumpR * jumpR;
@@ -4006,14 +4114,14 @@
               });
               if (!best) break;
               hit.add(best); pts.push({ x: best.x, y: best.y });
-              damageEnemy(best, dmg * 0.9); curr = best;
+              damageEnemy(best, dmg * 0.9, 0, 0, 'lightning'); curr = best;
             }
             game.effects.push({ type: 'chain', pts, life: 0.24, maxLife: 0.24 });
           } else if (w.id === 'frost') {
             const area = def.area * (1 + (w.level - 1) * 0.14) * s.areaMult, dmg = def.dmg * (1 + (w.level - 1) * 0.18) * wDmgMult;
             game.effects.push({ type: 'ring', x: p.x, y: p.y, r: 0, maxR: area, color: '#38bdf8', life: 0.35, maxLife: 0.35 });
             queryEnemies(p.x, p.y, area, (e) => {
-              damageEnemy(e, dmg);
+              damageEnemy(e, dmg, 0, 0, 'frost');
               if (!e.isBoss) e.slowTimer = Math.max(e.slowTimer || 0, 2.0 + w.level * 0.35);
             });
           } else if (w.id === 'bone') {
@@ -4047,7 +4155,7 @@
             const area = def.area * (1 + (w.level - 1) * 0.11) * s.areaMult;
             const dmg = def.dmg * (1 + (w.level - 1) * 0.17) * wDmgMult;
             queryEnemies(p.x, p.y, area, (e) => {
-              damageEnemy(e, dmg);
+              damageEnemy(e, dmg, 0, 0, 'aura');
               if (!e.isBoss) e.slowTimer = Math.max(e.slowTimer || 0, 0.28);
             });
           }
@@ -4319,6 +4427,23 @@
           <div class="stat-box"><div class="stat-label">${L('Öldürme', 'Kills')}</div><div class="stat-val">${game.kills}</div></div>
           <div class="stat-box"><div class="stat-label">${L('Seviye', 'Level')}</div><div class="stat-val">${T().lvPrefix} ${game.player.level}</div></div>
         `;
+        // Weapon Damage & DPS Breakdown Bar Chart
+        const entries = Object.entries(game.weaponDamage || {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+        const totDmg = entries.reduce((acc, [, v]) => acc + v, 0) || 1;
+        const secs = Math.max(1, game.elapsed);
+        if (entries.length) {
+          let html = `<div style="font-size:10px;color:#94a3b8;font-weight:800;letter-spacing:1px;margin-top:8px;">${L('SİLAH HASAR RAPORU (DPS)', 'WEAPON DAMAGE REPORT (DPS)')}</div><div class="dps-report">`;
+          for (const [wid, val] of entries) {
+            const wd = WEAPONS_DEF[wid];
+            const pct = Math.max(2, Math.round((val / totDmg) * 100));
+            const dps = Math.round(val / secs);
+            html += `<div class="dps-row"><div>${wd ? wd.svg : '⚔️'}</div><div class="dps-bar-wrap"><div class="dps-top"><span>${wd ? wd.name : wid}</span><span>${val.toLocaleString()} (${dps} DPS • %${pct})</span></div><div class="dps-bar"><div style="width:${pct}%"></div></div></div></div>`;
+          }
+          html += `</div>`;
+          ui.endDpsWrap.innerHTML = html;
+        } else {
+          ui.endDpsWrap.innerHTML = '';
+        }
         ui.endScreen.classList.add('active');
       }
 
@@ -4437,6 +4562,87 @@
         if (game.activeBuffs.frenzy > 0) game.activeBuffs.frenzy = Math.max(0, game.activeBuffs.frenzy - dt);
         if (game.activeBuffs.timeStop > 0) game.activeBuffs.timeStop = Math.max(0, game.activeBuffs.timeStop - dt);
         const isTimeStopped = game.activeBuffs.timeStop > 0;
+
+        // BIOME ENVIRONMENTAL HAZARDS / EVENTS (Every ~32s)
+        if (!game.stageCleared && !isTimeStopped && game.stageElapsed >= game.nextHazardTime) {
+          game.nextHazardTime = game.stageElapsed + 30 + Math.random() * 6;
+          const bid = game.biome.id, pp = game.player;
+          if (bid === 'forest') {
+            for (let k = 0; k < 3; k++) {
+              const a = Math.random() * Math.PI * 2, d = 140 + Math.random() * 190;
+              game.hazards.push({ kind: 'wisp', x: pp.x + Math.cos(a) * d, y: pp.y + Math.sin(a) * d, r: 22, life: 14, maxLife: 14 });
+            }
+            showToast(L('✨ İyileştiren Peri Işıkları belirdi!', '✨ Healing Fairy Wisps appeared!'));
+          } else if (bid === 'temple' || bid === 'volcano') {
+            const isLava = bid === 'volcano';
+            for (let k = 0; k < 3; k++) {
+              const a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 180;
+              game.hazards.push({ kind: isLava ? 'geyser' : 'solar', x: pp.x + Math.cos(a) * d, y: pp.y + Math.sin(a) * d, r: 68, timer: 1.15, maxTimer: 1.15, color: isLava ? '#f97316' : '#facc15' });
+            }
+            showToast(isLava ? L('🌋 Lav Gayzerleri patlıyor!', '🌋 Lava Geysers erupting!') : L('☀️ Güneş Sütunları iniyor!', '☀️ Solar Pillars descending!'));
+          } else if (bid === 'ruins') {
+            const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 140;
+            game.hazards.push({ kind: 'rift', x: pp.x + Math.cos(a) * d, y: pp.y + Math.sin(a) * d, r: 88, life: 9, maxLife: 9 });
+            showToast(L('🔮 Astral Güç Girdabı açıldı! (+%40 Hasar)', '🔮 Astral Power Rift opened! (+40% Damage)'));
+          } else if (bid === 'graveyard') {
+            game.mistTimer = 6.5;
+            showToast(L('🌫️ Lanetli Sis Dalgası: Düşmanlar yavaşladı!', '🌫️ Cursed Mist Wave: Enemies slowed!'));
+          }
+        }
+        if (game.mistTimer > 0) game.mistTimer = Math.max(0, game.mistTimer - dt);
+        for (let i = game.hazards.length - 1; i >= 0; i--) {
+          const hz = game.hazards[i];
+          if (hz.kind === 'wisp') {
+            hz.life -= dt;
+            if (hz.life <= 0) { game.hazards.splice(i, 1); continue; }
+            if (Math.hypot(game.player.x - hz.x, game.player.y - hz.y) < hz.r + game.player.r + 6) {
+              const heal = Math.round(game.player.maxHp * 0.18);
+              game.player.hp = Math.min(game.player.maxHp, game.player.hp + heal);
+              addFloat(game.player.x, game.player.y - 26, `+${heal} HP`, '#4ade80', 14);
+              spawnParticles(hz.x, hz.y, '#4ade80', 12, 110); Sound.play('xp');
+              game.hazards.splice(i, 1);
+            }
+          } else if (hz.kind === 'rift') {
+            hz.life -= dt;
+            if (hz.life <= 0) game.hazards.splice(i, 1);
+          } else if (!isTimeStopped) {
+            hz.timer -= dt;
+            if (hz.timer <= 0) {
+              game.hazards.splice(i, 1);
+              game.effects.push({ type: 'ring', x: hz.x, y: hz.y, r: 0, maxR: hz.r, color: hz.color, life: 0.36, maxLife: 0.36 });
+              spawnParticles(hz.x, hz.y, hz.color, 16, 170); addShake(5);
+              const eDmg = Math.round(65 * getStagePower());
+              queryEnemies(hz.x, hz.y, hz.r, (e) => damageEnemy(e, eDmg));
+              if (Math.hypot(game.player.x - hz.x, game.player.y - hz.y) <= hz.r + game.player.r * 0.6) damagePlayer(Math.round(18 * getStagePower()));
+            }
+          }
+        }
+
+        // IN-RUN MINI BOUNTIES (Every ~55s)
+        if (!game.stageCleared && !game.bounty && game.elapsed >= game.nextBountyTime) {
+          game.nextBountyTime = game.elapsed + 58;
+          const bPick = Math.floor(Math.random() * 3);
+          if (bPick === 0) game.bounty = { kind: 'kills', cur: 0, target: 35, time: 30, maxTime: 30, title: () => L('Av Görevi', 'Kill Bounty'), desc: () => L('35 düşman öldür', 'Kill 35 enemies'), rewardTxt: () => L('+3 Kristal & +40 Altın', '+3 Crystals & +40 Gold') };
+          else if (bPick === 1) game.bounty = { kind: 'gold', cur: 0, target: 30, time: 35, maxTime: 35, title: () => L('Altın Avı', 'Gold Bounty'), desc: () => L('30 Altın topla', 'Collect 30 Gold'), rewardTxt: () => L('+2 Kristal & +%5 Şans', '+2 Crystals & +5% Luck') };
+          else game.bounty = { kind: 'nohit', cur: 0, target: 20, time: 20, maxTime: 20, title: () => L('Dokunulmaz', 'Untouchable'), desc: () => L('20s hasar alma', 'No damage for 20s'), rewardTxt: () => L('+3 Kristal & Tam Can', '+3 Crystals & Full Heal') };
+          showToast(`🎯 ${game.bounty.title()}: ${game.bounty.desc()}`);
+        }
+        if (game.bounty) {
+          const bn = game.bounty;
+          bn.time -= dt;
+          if (bn.kind === 'nohit') bn.cur = bn.maxTime - Math.max(0, bn.time);
+          if (bn.cur >= bn.target) {
+            Sound.play('achieve'); Haptic.pulse('notify');
+            if (bn.kind === 'kills') { game.runCrystals += 3; save.stats.crystalsEarned += 3; game.gold += 40; }
+            else if (bn.kind === 'gold') { game.runCrystals += 2; save.stats.crystalsEarned += 2; game.stats.luck += 0.05; }
+            else { game.runCrystals += 3; save.stats.crystalsEarned += 3; game.player.hp = game.player.maxHp; }
+            showToast(`🏆 ${bn.title()} ${L('TAMAMLANDI!', 'COMPLETED!')} (${bn.rewardTxt()})`);
+            game.bounty = null;
+          } else if (bn.time <= 0) {
+            showToast(L('⏱️ Mini Görev süresi doldu!', '⏱️ Bounty expired!'));
+            game.bounty = null;
+          }
+        }
         if (!game.stageCleared && game.stageElapsed >= game.nextShrineTime) {
           game.nextShrineTime = game.stageElapsed + 65;
           const activeShrines = game.shrines.filter(sh => !sh.used).length;
@@ -4463,8 +4669,19 @@
           const l = Math.hypot(mx, my); if (l > 0) { mx /= l; my /= l; }
         }
         const effMoveSpd = game.stats.moveSpeed * (game.activeBuffs.haste > 0 ? 1.75 : 1.0);
-        p.x += mx * effMoveSpd * dt; p.y += my * effMoveSpd * dt;
+        if (p.dashCd > 0) p.dashCd = Math.max(0, p.dashCd - dt);
+        if (p.dashTimer > 0) {
+          p.dashTimer = Math.max(0, p.dashTimer - dt);
+          p.x += p.dashVx * dt; p.y += p.dashVy * dt;
+          if (Math.random() < 0.75) game.dashGhosts.push({ x: p.x, y: p.y, facingX: p.facingX, life: 0.22, maxLife: 0.22 });
+        } else {
+          p.x += mx * effMoveSpd * dt; p.y += my * effMoveSpd * dt;
+        }
         resolveObstacleCollision(p, p.r);
+        for (let i = game.dashGhosts.length - 1; i >= 0; i--) {
+          game.dashGhosts[i].life -= dt;
+          if (game.dashGhosts[i].life <= 0) game.dashGhosts.splice(i, 1);
+        }
         const camLerp = 1 - Math.exp(-9.5 * dt);
         game.camX += (p.x - game.camX) * camLerp;
         game.camY += (p.y - game.camY) * camLerp;
@@ -4643,7 +4860,7 @@
             game.effects.push({ type: 'ring', x: mt.x, y: mt.y, r: 0, maxR: mt.r, color: '#f97316', life: 0.34, maxLife: 0.34 });
             spawnParticles(mt.x, mt.y, '#fb923c', 14, 180);
             Sound.play('meteor'); addShake(4);
-            queryEnemies(mt.x, mt.y, mt.r, (e) => damageEnemy(e, mt.dmg));
+            queryEnemies(mt.x, mt.y, mt.r, (e) => damageEnemy(e, mt.dmg, 0, 0, 'meteor'));
           }
         }
 
@@ -4694,7 +4911,7 @@
           }
           const dist = Math.sqrt(distSq) || 1;
           if (game.stats.frostAura && dist < 130 && !e.isBoss) e.slowTimer = Math.max(e.slowTimer, 0.3);
-          const spd = e.slowTimer > 0 ? e.speed * 0.45 : e.speed;
+          const spd = (e.slowTimer > 0 ? e.speed * 0.45 : e.speed) * (game.mistTimer > 0 && !e.isBoss ? 0.7 : 1.0);
 
           if (e.isBoss) {
             if (e.spawnIntro > 0) {
@@ -4760,17 +4977,17 @@
             if (pr.kind === 'fireball') {
               game.effects.push({ type: 'ring', x: pr.x, y: pr.y, r: 0, maxR: pr.blastR, color: '#ea580c', life: 0.26, maxLife: 0.26 });
               spawnParticles(pr.x, pr.y, '#fb923c', 10, 160);
-              queryEnemies(pr.x, pr.y, pr.blastR, (o) => damageEnemy(o, pr.dmg));
+              queryEnemies(pr.x, pr.y, pr.blastR, (o) => damageEnemy(o, pr.dmg, 0, 0, 'fireball'));
               remove = true; return false;
             } else if (pr.kind === 'bone') {
               pr.hitSet.add(e);
-              damageEnemy(e, pr.dmg);
+              damageEnemy(e, pr.dmg, 0, 0, 'bone');
               spawnParticles(pr.x, pr.y, '#a3e635', 3, 95);
               pr.pierce--;
               if (pr.pierce <= 0) { remove = true; return false; }
               return true;
             } else {
-              damageEnemy(e, pr.dmg);
+              damageEnemy(e, pr.dmg, 0, 0, pr.kind === 'arrow' ? 'arrows' : 'dagger');
               spawnParticles(pr.x, pr.y, pr.kind === 'arrow' ? '#d8b4fe' : '#38bdf8', 3, 95);
               game.effects.push({ type: 'ring', x: pr.x, y: pr.y, r: 0, maxR: 16, color: pr.kind === 'arrow' ? '#c4b5fd' : '#38bdf8', life: 0.14, maxLife: 0.14 });
               remove = true; return false;
@@ -4811,7 +5028,7 @@
               p.xp += g.val * game.stats.xpMult; Sound.play('xp');
               if (Math.random() < 0.45) spawnParticles(p.x, p.y, g.color || '#38bdf8', 2, 60);
               if (p.xp >= p.xpToNext) { p.xp -= p.xpToNext; p.level++; p.xpToNext = Math.round(p.xpToNext * 1.28 + 12); openLevelUp(); }
-            } else if (g.type === 'gold') { game.gold += g.val; save.stats.totalGold += g.val; Sound.play('gold'); spawnParticles(p.x, p.y, '#fde047', 3, 75); }
+            } else if (g.type === 'gold') { game.gold += g.val; save.stats.totalGold += g.val; if (game.bounty && game.bounty.kind === 'gold') game.bounty.cur += g.val; Sound.play('gold'); spawnParticles(p.x, p.y, '#fde047', 3, 75); }
             else if (g.type === 'crystal') { game.runCrystals += g.val; save.stats.crystalsEarned += g.val; Sound.play('crystal'); spawnParticles(p.x, p.y, '#e879f9', 8, 120); addFloat(p.x, p.y - 24, `+${g.val} Kristal`, '#e879f9', 14); }
             game.gems.splice(i, 1);
           }
@@ -5052,6 +5269,23 @@
           ui.timerDisplay.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
           ui.timerBox.classList.toggle('danger', game.swarmTimer > 0);
         }
+        // Dash Button Cooldown UI
+        if (p.dashCd > 0) {
+          ui.dashBtn.classList.add('cd');
+          ui.dashCdTxt.textContent = `${p.dashCd.toFixed(1)}s`;
+        } else {
+          ui.dashBtn.classList.remove('cd');
+          ui.dashCdTxt.textContent = 'SPACE';
+        }
+        // In-Run Mini Bounty HUD
+        if (game.bounty) {
+          const bn = game.bounty;
+          const pct = Math.min(100, Math.round((bn.cur / bn.target) * 100));
+          ui.bountyHud.classList.add('show');
+          ui.bountyHud.innerHTML = `<div class="bounty-head"><span>🎯 ${bn.title()}</span><span>${Math.ceil(bn.time)}s</span></div><div>${bn.desc()} (${Math.floor(bn.cur)}/${bn.target})</div><div style="color:#a7f3d0;font-size:0.65rem;margin-top:2px;">${bn.rewardTxt()}</div><div class="bounty-bar"><div style="width:${pct}%"></div></div>`;
+        } else {
+          ui.bountyHud.classList.remove('show');
+        }
         // Active Temporary Buffs HUD pills
         const ab = game.activeBuffs;
         if (ab && (ab.haste > 0 || ab.frenzy > 0 || ab.timeStop > 0)) {
@@ -5245,7 +5479,7 @@
             ctx.strokeStyle = shInfo.color; ctx.lineWidth = 4.5;
             ctx.beginPath(); ctx.arc(0, 0, sh.r + 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, sh.progress / 3)); ctx.stroke();
             ctx.font = '700 12px Cinzel, serif'; ctx.fillStyle = '#fef08a'; ctx.textAlign = 'center';
-            ctx.fillText(`KUTSANMA: ${(3 - sh.progress).toFixed(1)}s`, 0, -56);
+            ctx.fillText(`${L('KUTSANMA', 'BLESSING')}: ${(3 - sh.progress).toFixed(1)}s`, 0, -56);
           } else {
             ctx.font = '700 10px Cinzel, serif'; ctx.fillStyle = shInfo.color; ctx.textAlign = 'center';
             ctx.fillText(`${shInfo.short} (3s)`, 0, -54);
@@ -5612,6 +5846,34 @@
           }
         }
 
+        // 5.5 Biome Environmental Hazards (Wisps, Solar Pillars, Astral Rift, Lava Geysers)
+        for (const hz of game.hazards) {
+          if (hz.kind === 'wisp') {
+            const gl = 0.7 + Math.sin(nowSec * 6) * 0.25;
+            ctx.fillStyle = `rgba(74, 222, 128, ${0.28 * gl})`; ctx.beginPath(); ctx.arc(hz.x, hz.y, hz.r, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#bbf7d0'; ctx.beginPath(); ctx.arc(hz.x, hz.y, 7, 0, Math.PI * 2); ctx.fill();
+          } else if (hz.kind === 'rift') {
+            ctx.save(); ctx.fillStyle = 'rgba(168, 85, 247, 0.16)'; ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 2.4; ctx.setLineDash([8, 5]);
+            ctx.beginPath(); ctx.arc(hz.x, hz.y, hz.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.font = '800 10px Inter, sans-serif'; ctx.fillStyle = '#e9d5ff'; ctx.textAlign = 'center';
+            ctx.fillText('+40% DMG', hz.x, hz.y - hz.r - 6); ctx.restore();
+          } else {
+            const prg = 1 - hz.timer / hz.maxTimer;
+            ctx.fillStyle = hz.kind === 'geyser' ? 'rgba(249,115,22,0.18)' : 'rgba(250,204,21,0.18)';
+            ctx.strokeStyle = hz.color; ctx.lineWidth = 2.2;
+            ctx.beginPath(); ctx.arc(hz.x, hz.y, hz.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = hz.kind === 'geyser' ? 'rgba(249,115,22,0.45)' : 'rgba(250,204,21,0.45)';
+            ctx.beginPath(); ctx.arc(hz.x, hz.y, hz.r * prg, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        // Dash Afterimage Ghosts
+        for (const gh of game.dashGhosts) {
+          ctx.save(); ctx.globalAlpha = (gh.life / gh.maxLife) * 0.45;
+          ctx.fillStyle = game.charDef.runeColor;
+          ctx.beginPath(); ctx.arc(gh.x, gh.y - 6, 16, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
         // 7. High-Detail Player Hero + Buff Aura Sparkles + HP Bar
         if (game.activeBuffs && (game.activeBuffs.frenzy > 0 || game.activeBuffs.haste > 0)) {
           const bCol = game.activeBuffs.frenzy > 0 ? '#f97316' : '#38bdf8';
@@ -5768,6 +6030,10 @@
           ctx.fillStyle = 'rgba(139, 92, 246, 0.14)';
           ctx.fillRect(0, 0, W, H);
         }
+        if (game.mistTimer > 0) {
+          ctx.fillStyle = `rgba(34, 211, 238, ${Math.min(0.14, game.mistTimer * 0.04)})`;
+          ctx.fillRect(0, 0, W, H);
+        }
 
         // Off-screen Pointers (Merchant & Stage Portal)
         if (game.merchant) drawPointerArrow(game.merchant.x, game.merchant.y, '#facc15', L('SATICI', 'MERCHANT'));
@@ -5795,7 +6061,7 @@
           if (nowMs - fpsLast >= 500) { fpsVal = Math.round((fpsFrames * 1000) / (nowMs - fpsLast)); fpsFrames = 0; fpsLast = nowMs; }
           ctx.fillStyle = 'rgba(8,11,16,0.75)'; ctx.fillRect(10, H - 28, 118, 20);
           ctx.font = '700 11px Inter, sans-serif'; ctx.fillStyle = fpsVal >= 50 ? '#86efac' : '#fde047'; ctx.textAlign = 'left';
-          ctx.fillText(`${fpsVal} FPS • ${game.enemies.length} Düş`, 16, H - 14);
+          ctx.fillText(`${fpsVal} FPS • ${game.enemies.length} ${L('Düş', 'Foes')}`, 16, H - 14);
         }
       }
 
