@@ -882,6 +882,11 @@
       background: rgba(12,16,23,.92); border: 1px solid #a855f7; border-radius: 8px; padding: 7px 14px; text-align: center; font-size: 12px; font-weight: 700; color: #e9d5ff;
       box-shadow: 0 0 18px rgba(168,85,247,.45); animation: pulseGlow .9s infinite alternate; max-width: 90vw; }
     #stageClearBanner.show { display: block; }
+    #activeBuffsHud { position: absolute; left: 50%; top: calc(108px + var(--sat)); transform: translateX(-50%); display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; pointer-events: none; z-index: 6; }
+    .buff-pill { padding: 4px 11px; border-radius: 999px; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.5px; background: rgba(10,12,18,0.88); border: 1.5px solid #38bdf8; color: #f8fafc; box-shadow: 0 4px 14px rgba(0,0,0,0.6); }
+    .buff-pill.haste { border-color: #38bdf8; color: #bae6fd; }
+    .buff-pill.frenzy { border-color: #f97316; color: #fed7aa; }
+    .buff-pill.timestop { border-color: #c084fc; color: #f3e8ff; box-shadow: 0 0 18px rgba(192,132,252,0.55); }
 
     .setting-row select { background: #1e293b; color: #e2e8f0; border: 1px solid rgba(148,163,184,.35); border-radius: 5px; padding: 6px 8px; font-size: 11px; font-weight: 800; }
 
@@ -980,6 +985,7 @@
       <h2 id="bannerTitle">SÜRÜ DALGASI YAKLAŞIYOR</h2>
       <p id="bannerSub">Karanlık güçler dört bir yandan akın ediyor!</p>
     </div>
+    <div id="activeBuffsHud"></div>
     <div id="stageClearBanner">Ayin alanına git ve portaldan geç!</div>
   </div>
 
@@ -1163,7 +1169,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = '2.5.1';
+      const APP_VERSION = '2.6.0';
 
       // =========================================================================
       // 1. CRISP DARK-FANTASY SVG ICONS
@@ -1295,6 +1301,20 @@
         ruins:     { name: 'Astral Kristal Sandık',  color: '#c084fc', trim: '#8b5cf6', body: '#1e1b4b' },
         graveyard: { name: 'Demir Tabut Sandığı',    color: '#22d3ee', trim: '#64748b', body: '#1e293b' },
         volcano:   { name: 'Volkanik Bazalt Sandık', color: '#f97316', trim: '#ef4444', body: '#2c1109' }
+      };
+
+      const BIOME_POUCHES = {
+        forest:    { name: 'Yosunlu Kese',      body: '#3f2e1d', tie: '#4ade80', glow: '#34d399' },
+        temple:    { name: 'Altın Kese',        body: '#78350f', tie: '#facc15', glow: '#f59e0b' },
+        ruins:     { name: 'Astral İpek Kese',  body: '#312e81', tie: '#e879f9', glow: '#c084fc' },
+        graveyard: { name: 'Ruh Dikişli Kese',  body: '#1e293b', tie: '#22d3ee', glow: '#38bdf8' },
+        volcano:   { name: 'Kor Derisi Kese',   body: '#450a0a', tie: '#fb923c', glow: '#f97316' }
+      };
+
+      const TEMP_BUFF_DEFS = {
+        haste:    { id: 'haste',    icon: '💨', name: 'RÜZGÂR FIRTINASI', sub: '+%75 Hareket Hızı (15s)', dur: 15, color: '#38bdf8' },
+        frenzy:   { id: 'frenzy',   icon: '⚡', name: 'SAVAŞ ÇILGINLIĞI', sub: '+%110 Saldırı Hızı (15s)', dur: 15, color: '#f97316' },
+        timestop: { id: 'timestop', icon: '⏳', name: 'ZAMAN MÜHRÜ',      sub: 'Zaman Durdu (8s)',         dur: 8,  color: '#c084fc' }
       };
 
       // Sıralı harita açma kuralları: Önceki harita 3/3 VEYA özel görev!
@@ -2082,6 +2102,97 @@
           g.fillStyle = '#facc15'; g.beginPath(); g.roundRect(16, -34, 26, 15, 3); g.fill(); g.stroke();
           g.fillStyle = '#eab308'; g.beginPath(); g.moveTo(-36, -6); g.lineTo(-16, -6); g.lineTo(-18, 22); g.lineTo(-26, 32); g.lineTo(-34, 22); g.closePath(); g.fill(); g.stroke();
         });
+
+        // BIOME-THEMED CRYSTAL POUCHES (64x64)
+        for (const [bid, cfg] of Object.entries(BIOME_POUCHES)) {
+          ART.sprites[`pouch_${bid}`] = makeSpriteCanvas(64, (g) => {
+            g.lineJoin = 'round';
+            // Soft outer aura
+            const pg = g.createRadialGradient(0, 4, 4, 0, 4, 28);
+            pg.addColorStop(0, `${cfg.glow}55`); pg.addColorStop(1, 'rgba(0,0,0,0)');
+            g.fillStyle = pg; g.beginPath(); g.arc(0, 4, 28, 0, Math.PI * 2); g.fill();
+            // Tied pouch body
+            g.fillStyle = cfg.body; g.strokeStyle = '#090b0f'; g.lineWidth = 2.6;
+            g.beginPath(); g.moveTo(-10, -14); g.quadraticCurveTo(-22, 2, -16, 18); g.quadraticCurveTo(0, 24, 16, 18); g.quadraticCurveTo(22, 2, 10, -14); g.closePath(); g.fill(); g.stroke();
+            // Frilled neck + glowing tie cord
+            g.beginPath(); g.moveTo(-12, -20); g.lineTo(-6, -12); g.lineTo(6, -12); g.lineTo(12, -20); g.lineTo(0, -16); g.closePath(); g.fill(); g.stroke();
+            g.strokeStyle = cfg.tie; g.lineWidth = 3.2;
+            g.beginPath(); g.moveTo(-10, -12); g.lineTo(10, -12); g.stroke();
+            // Glowing crystal gem emblem on pouch
+            g.fillStyle = '#e879f9'; g.strokeStyle = '#ffffff'; g.lineWidth = 1.2;
+            g.beginPath(); g.moveTo(0, -4); g.lineTo(7, 5); g.lineTo(0, 14); g.lineTo(-7, 5); g.closePath(); g.fill(); g.stroke();
+          });
+        }
+
+        // SOLID BIOME OBSTACLES (160x160 — Trees, Pillars, Crystal Spires, Tombstones, Basalt Rocks)
+        // Forest: Kadim Yosunlu Ağaç
+        ART.sprites.obs_forest = makeSpriteCanvas(160, (g) => {
+          g.lineJoin = 'round';
+          // Gnarled roots & thick trunk
+          g.fillStyle = '#3f2e1d'; g.strokeStyle = '#090b0f'; g.lineWidth = 3.5;
+          g.beginPath(); g.moveTo(-26, 48); g.lineTo(-14, 10); g.lineTo(14, 10); g.lineTo(26, 48); g.lineTo(8, 38); g.lineTo(0, 52); g.lineTo(-8, 38); g.closePath(); g.fill(); g.stroke();
+          // Layered lush dark-emerald canopy
+          const fG = g.createRadialGradient(-10, -24, 8, 0, -14, 58);
+          fG.addColorStop(0, '#166534'); fG.addColorStop(0.6, '#14532d'); fG.addColorStop(1, '#052e16');
+          g.fillStyle = fG;
+          g.beginPath(); g.arc(0, -22, 42, 0, Math.PI * 2); g.arc(-28, -4, 28, 0, Math.PI * 2); g.arc(28, -4, 28, 0, Math.PI * 2); g.fill(); g.stroke();
+          // Glowing emerald leaves/spores
+          g.fillStyle = '#34d399';
+          g.beginPath(); g.arc(-16, -32, 4, 0, Math.PI * 2); g.arc(18, -18, 3.5, 0, Math.PI * 2); g.arc(-4, -6, 3, 0, Math.PI * 2); g.fill();
+        });
+
+        // Temple: Kırık Tapınak Sütunu
+        ART.sprites.obs_temple = makeSpriteCanvas(160, (g) => {
+          g.lineJoin = 'round';
+          g.fillStyle = '#44403c'; g.strokeStyle = '#090b0f'; g.lineWidth = 3.5;
+          g.beginPath(); g.roundRect(-34, 26, 68, 22, 4); g.fill(); g.stroke();
+          const pG = g.createLinearGradient(-22, -48, 22, 28);
+          pG.addColorStop(0, '#78716c'); pG.addColorStop(0.5, '#57534e'); pG.addColorStop(1, '#292524');
+          g.fillStyle = pG;
+          g.beginPath(); g.moveTo(-22, 28); g.lineTo(-22, -44); g.lineTo(-8, -32); g.lineTo(8, -50); g.lineTo(22, -36); g.lineTo(22, 28); g.closePath(); g.fill(); g.stroke();
+          // Glowing golden temple rune band
+          g.strokeStyle = '#f59e0b'; g.lineWidth = 3;
+          g.beginPath(); g.moveTo(-18, 4); g.lineTo(18, 4); g.moveTo(0, -18); g.lineTo(0, 18); g.stroke();
+        });
+
+        // Ruins: Dev Astral Kristal Kütlesi
+        ART.sprites.obs_ruins = makeSpriteCanvas(160, (g) => {
+          g.lineJoin = 'round';
+          g.fillStyle = '#1e1b4b'; g.strokeStyle = '#090b0f'; g.lineWidth = 3.5;
+          g.beginPath(); g.ellipse(0, 34, 38, 16, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+          const cG = g.createLinearGradient(-24, -56, 24, 30);
+          cG.addColorStop(0, '#f0abfc'); cG.addColorStop(0.5, '#9333ea'); cG.addColorStop(1, '#3b0764');
+          g.fillStyle = cG;
+          g.beginPath(); g.moveTo(-12, 30); g.lineTo(-36, -12); g.lineTo(-14, -26); g.lineTo(0, -58); g.lineTo(18, -22); g.lineTo(38, -8); g.lineTo(16, 30); g.closePath(); g.fill(); g.stroke();
+          g.strokeStyle = '#e879f9'; g.lineWidth = 2;
+          g.beginPath(); g.moveTo(0, -56); g.lineTo(0, 26); g.stroke();
+        });
+
+        // Graveyard: Lanetli Mezar Taşı & Kuru Ağaç
+        ART.sprites.obs_graveyard = makeSpriteCanvas(160, (g) => {
+          g.lineJoin = 'round';
+          g.fillStyle = '#1e293b'; g.strokeStyle = '#090b0f'; g.lineWidth = 3.5;
+          g.beginPath(); g.roundRect(-34, 30, 68, 18, 5); g.fill(); g.stroke();
+          const tG = g.createLinearGradient(0, -48, 0, 32);
+          tG.addColorStop(0, '#475569'); tG.addColorStop(1, '#1e293b');
+          g.fillStyle = tG;
+          g.beginPath(); g.moveTo(-26, 32); g.lineTo(-26, -24); g.quadraticCurveTo(-26, -50, 0, -52); g.quadraticCurveTo(26, -50, 26, -24); g.lineTo(26, 32); g.closePath(); g.fill(); g.stroke();
+          // Glowing ghostly cyan cross engraving
+          g.strokeStyle = '#22d3ee'; g.lineWidth = 3.5;
+          g.beginPath(); g.moveTo(0, -34); g.lineTo(0, 8); g.moveTo(-14, -18); g.lineTo(14, -18); g.stroke();
+        });
+
+        // Volcano: Obsidyen Bazalt Kayası
+        ART.sprites.obs_volcano = makeSpriteCanvas(160, (g) => {
+          g.lineJoin = 'round';
+          const vG = g.createLinearGradient(-36, -48, 36, 42);
+          vG.addColorStop(0, '#44403c'); vG.addColorStop(0.5, '#1c1917'); vG.addColorStop(1, '#0c0a09');
+          g.fillStyle = vG; g.strokeStyle = '#090b0f'; g.lineWidth = 3.5;
+          g.beginPath(); g.moveTo(-42, 38); g.lineTo(-30, -14); g.lineTo(-8, -52); g.lineTo(22, -28); g.lineTo(42, 38); g.closePath(); g.fill(); g.stroke();
+          // Glowing magma cracks
+          g.strokeStyle = '#f97316'; g.lineWidth = 3;
+          g.beginPath(); g.moveTo(-8, -42); g.lineTo(-4, -8); g.lineTo(-18, 22); g.moveTo(-4, -8); g.lineTo(16, 16); g.stroke();
+        });
       }
 
       function imgReady(img) {
@@ -2380,6 +2491,7 @@
         bannerTitle: document.getElementById('bannerTitle'),
         bannerSub: document.getElementById('bannerSub'),
         stageClearBanner: document.getElementById('stageClearBanner'),
+        activeBuffsHud: document.getElementById('activeBuffsHud'),
         swarmOverlay: document.getElementById('swarmOverlay'),
         mainMenuScreen: document.getElementById('mainMenuScreen'),
         bankCrystals: document.getElementById('bankCrystals'),
@@ -2878,6 +2990,9 @@
           bossSpawned: false, boss: null,
           merchant: null, nextMerchantTime: 30,
           magnets: [], nextMagnetTime: 55,
+          pouches: [], nextPouchTime: 25,
+          buffDrops: [], nextBuffDropTime: 60, buffDropReady: false,
+          activeBuffs: { haste: 0, frenzy: 0, timeStop: 0 },
           shrines: [], nextShrineTime: 65,
           chests: [], chestsOpened: 0, nextChestTime: 55,
           camX: 0, camY: 0, dustTimer: 0,
@@ -2968,6 +3083,9 @@
         game.merchant = null;
         game.nextMerchantTime = 30;
         game.nextMagnetTime = 55;
+        game.pouches = [];
+        game.nextPouchTime = 25;
+        game.buffDrops = [];
         game.shrines = [];
         game.nextShrineTime = 65;
         game.chests = [];
@@ -3293,6 +3411,16 @@
           return;
         }
 
+        // 1 dakikada bir öldürülen düşmandan 15s / 8s geçici güçlendirme küresi düşer!
+        if (game.buffDropReady && !enemy.isBoss) {
+          game.buffDropReady = false;
+          const bKeys = ['haste', 'frenzy', 'timestop'];
+          const bKey = bKeys[Math.floor(Math.random() * bKeys.length)];
+          const bDef = TEMP_BUFF_DEFS[bKey];
+          game.buffDrops.push({ x: enemy.x, y: enemy.y, r: 19, kind: bKey, life: 32, pulse: 0 });
+          showToast(`${bDef.icon} ${bDef.name} küresi düştü! Üstünden geçerek kullan!`);
+        }
+
         const stageXpMult = 1 + (game.stage - 1) * 0.65;
         game.gems.push({ type: 'xp', x: enemy.x, y: enemy.y, val: Math.round(enemy.xp * stageXpMult), color: enemy.xp >= 14 ? '#c084fc' : enemy.xp >= 8 ? '#34d399' : '#38bdf8', mag: false });
         if (Math.random() < enemy.gold) {
@@ -3412,6 +3540,56 @@
         showToast('Haritada Rünlü Mıknatıs belirdi!');
       }
 
+      // SOLID BIOME OBSTACLES (Deterministic infinite-world grid: trees, pillars, crystals, tombstones, basalt)
+      const OBS_CELL = 440;
+      function getObstacleInCell(cx, cy) {
+        if (!game) return null;
+        const bid = game.biome.id;
+        const seed = bid === 'forest' ? 11 : bid === 'temple' ? 23 : bid === 'ruins' ? 37 : bid === 'graveyard' ? 53 : 71;
+        const h = Math.abs(((cx * 73856093) ^ (cy * 19349663) ^ (seed * 83492791)) | 0) % 1000;
+        if (h >= 420) return null; // ~42% of cells have an obstacle -> spacious yet tactical
+        const ox = cx * OBS_CELL + 85 + (h % 270);
+        const oy = cy * OBS_CELL + 85 + (((h * 37) >>> 2) % 270);
+        // Never block initial spawn, ritual altar, shrines, chests or merchant
+        if (ox * ox + oy * oy < 175 * 175) return null;
+        if (game.ritual && Math.hypot(ox - game.ritual.x, oy - game.ritual.y) < 155) return null;
+        for (let i = 0; i < game.shrines.length; i++) if (Math.hypot(ox - game.shrines[i].x, oy - game.shrines[i].y) < 130) return null;
+        for (let i = 0; i < game.chests.length; i++) if (Math.hypot(ox - game.chests[i].x, oy - game.chests[i].y) < 120) return null;
+        if (game.merchant && Math.hypot(ox - game.merchant.x, oy - game.merchant.y) < 115) return null;
+        return { x: ox, y: oy, r: 28 + (h % 7), scale: 0.92 + (h % 20) * 0.01 };
+      }
+
+      function resolveObstacleCollision(ent, rad) {
+        const cx = Math.floor(ent.x / OBS_CELL), cy = Math.floor(ent.y / OBS_CELL);
+        for (let dx = -1; dx <= 1; dx++) {
+          for (let dy = -1; dy <= 1; dy++) {
+            const ob = getObstacleInCell(cx + dx, cy + dy);
+            if (!ob) continue;
+            const vx = ent.x - ob.x, vy = ent.y - ob.y, d2 = vx * vx + vy * vy, minD = ob.r + rad;
+            if (d2 < minD * minD) {
+              const d = Math.sqrt(d2) || 0.01;
+              const push = minD - d;
+              ent.x += (vx / d) * push;
+              ent.y += (vy / d) * push;
+            }
+          }
+        }
+      }
+
+      function spawnPouch() {
+        const p = game.player;
+        for (let tries = 0; tries < 10; tries++) {
+          const a = Math.random() * Math.PI * 2, d = 260 + Math.random() * 380;
+          const x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d;
+          const ob = getObstacleInCell(Math.floor(x / OBS_CELL), Math.floor(y / OBS_CELL));
+          if (ob && Math.hypot(x - ob.x, y - ob.y) < ob.r + 36) continue;
+          game.pouches.push({ x, y, r: 18, pulse: Math.random() * 6 });
+          const pInfo = BIOME_POUCHES[game.biome.id] || BIOME_POUCHES.forest;
+          showToast(`Haritada ${pInfo.name} belirdi! (+1 Kristal)`);
+          return;
+        }
+      }
+
       function spawnBoss(early = false) {
         if (game.bossSpawned || game.stageCleared) return;
         game.bossSpawned = true; game.ritual.triggered = true;
@@ -3475,12 +3653,13 @@
 
       function updateWeapons(dt) {
         const p = game.player, s = game.stats;
+        const effAttackSpeed = s.attackSpeed * (game.activeBuffs && game.activeBuffs.frenzy > 0 ? 2.1 : 1.0);
         for (const w of game.weapons) {
           const def = WEAPONS_DEF[w.id];
           const wDmgMult = 1 + (w.dmgBonus || 0);
           if (w.id === 'axe') {
             const count = 1 + w.level + s.bonusProj;
-            game.axeAngle += (2.5 + w.level * 0.35) * s.attackSpeed * dt;
+            game.axeAngle += (2.5 + w.level * 0.35) * effAttackSpeed * dt;
             const orbitR = def.area * s.areaMult, dmg = def.dmg * (1 + (w.level - 1) * 0.16) * wDmgMult;
             for (let i = 0; i < count; i++) {
               const a = game.axeAngle + (Math.PI * 2 / count) * i;
@@ -3498,7 +3677,7 @@
 
           w.cd -= dt;
           if (w.cd > 0) continue;
-          w.cd = def.cd * Math.max(0.24, 1 / s.attackSpeed) * Math.pow(0.92, w.level - 1);
+          w.cd = def.cd * Math.max(0.14, 1 / effAttackSpeed) * Math.pow(0.92, w.level - 1);
 
           if (w.id === 'dagger') {
             const ts = findNearest(w.level + s.bonusProj, 480);
@@ -3976,6 +4155,21 @@
         if (!game.bossSpawned && !game.stageCleared && game.stageElapsed >= game.nextMagnetTime) {
           spawnMagnet(); game.nextMagnetTime = game.stageElapsed + 58;
         }
+        // Biyoma uygun Kristal Kesesi (her 25 saniyede bir!)
+        if (!game.stageCleared && game.stageElapsed >= game.nextPouchTime) {
+          game.nextPouchTime = game.stageElapsed + 25;
+          if (game.pouches.length < 5) spawnPouch();
+        }
+        // Her 1 dakikada bir öldürülen düşmandan geçici güçlendirme küresi düşmesi hazır olsun!
+        if (!game.stageCleared && game.elapsed >= game.nextBuffDropTime) {
+          game.buffDropReady = true;
+          game.nextBuffDropTime = game.elapsed + 60;
+        }
+        // Aktif geçici güçlendirmelerin süresini azalt
+        if (game.activeBuffs.haste > 0) game.activeBuffs.haste = Math.max(0, game.activeBuffs.haste - dt);
+        if (game.activeBuffs.frenzy > 0) game.activeBuffs.frenzy = Math.max(0, game.activeBuffs.frenzy - dt);
+        if (game.activeBuffs.timeStop > 0) game.activeBuffs.timeStop = Math.max(0, game.activeBuffs.timeStop - dt);
+        const isTimeStopped = game.activeBuffs.timeStop > 0;
         if (!game.stageCleared && game.stageElapsed >= game.nextShrineTime) {
           game.nextShrineTime = game.stageElapsed + 65;
           const activeShrines = game.shrines.filter(sh => !sh.used).length;
@@ -4001,19 +4195,22 @@
           if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
           const l = Math.hypot(mx, my); if (l > 0) { mx /= l; my /= l; }
         }
-        p.x += mx * game.stats.moveSpeed * dt; p.y += my * game.stats.moveSpeed * dt;
+        const effMoveSpd = game.stats.moveSpeed * (game.activeBuffs.haste > 0 ? 1.75 : 1.0);
+        p.x += mx * effMoveSpd * dt; p.y += my * effMoveSpd * dt;
+        resolveObstacleCollision(p, p.r);
         const camLerp = 1 - Math.exp(-9.5 * dt);
         game.camX += (p.x - game.camX) * camLerp;
         game.camY += (p.y - game.camY) * camLerp;
         if (mx * mx + my * my > 0.01) {
           p.facingX = mx; p.facingY = my;
-          p.walkPhase += dt * 11.5;
+          p.walkPhase += dt * (game.activeBuffs.haste > 0 ? 16 : 11.5);
           p.walkAmp = Math.min(1, (p.walkAmp || 0) + dt * 9);
           game.dustTimer -= dt;
           if (game.dustTimer <= 0) {
-            game.dustTimer = 0.14;
+            game.dustTimer = game.activeBuffs.haste > 0 ? 0.07 : 0.14;
             if (game.particles.length < (save.settings.highParticles ? 180 : 65)) {
-              game.particles.push({ x: p.x + (Math.random() - 0.5) * 8, y: p.y + 12, vx: -mx * 18 + (Math.random() - 0.5) * 14, vy: -my * 18 + (Math.random() - 0.5) * 10, r: 2.2, color: 'rgba(180,175,165,0.45)', life: 0.34, maxLife: 0.34 });
+              const dustCol = game.activeBuffs.haste > 0 ? 'rgba(56,189,248,0.65)' : 'rgba(180,175,165,0.45)';
+              game.particles.push({ x: p.x + (Math.random() - 0.5) * 8, y: p.y + 12, vx: -mx * 18 + (Math.random() - 0.5) * 14, vy: -my * 18 + (Math.random() - 0.5) * 10, r: 2.4, color: dustCol, life: 0.34, maxLife: 0.34 });
             }
           }
         } else {
@@ -4091,6 +4288,38 @@
           }
         }
 
+        // Biome Crystal Pouches (+1 Kristal on walk-over!)
+        for (let i = game.pouches.length - 1; i >= 0; i--) {
+          const pc = game.pouches[i]; pc.pulse += dt * 3.5;
+          if (Math.hypot(p.x - pc.x, p.y - pc.y) < pc.r + p.r + 8) {
+            game.pouches.splice(i, 1);
+            game.runCrystals += 1; save.stats.crystalsEarned += 1;
+            Sound.play('crystal'); Haptic.pulse('light');
+            game.effects.push({ type: 'ring', x: pc.x, y: pc.y, r: 0, maxR: 75, color: '#e879f9', life: 0.36, maxLife: 0.36 });
+            spawnParticles(pc.x, pc.y, '#e879f9', 14, 130);
+            addFloat(p.x, p.y - 26, '+1 Kristal', '#e879f9', 15);
+          }
+        }
+
+        // Temporary Buff Drops (Auto-activate on walk-over!)
+        for (let i = game.buffDrops.length - 1; i >= 0; i--) {
+          const bd = game.buffDrops[i];
+          bd.pulse += dt * 5; bd.life -= dt;
+          if (bd.life <= 0) { game.buffDrops.splice(i, 1); continue; }
+          if (Math.hypot(p.x - bd.x, p.y - bd.y) < bd.r + p.r + 10) {
+            game.buffDrops.splice(i, 1);
+            const bDef = TEMP_BUFF_DEFS[bd.kind];
+            if (bd.kind === 'haste') game.activeBuffs.haste = bDef.dur;
+            else if (bd.kind === 'frenzy') game.activeBuffs.frenzy = bDef.dur;
+            else if (bd.kind === 'timestop') game.activeBuffs.timeStop = bDef.dur;
+            Sound.play('levelup'); Haptic.pulse('medium');
+            game.effects.push({ type: 'ring', x: p.x, y: p.y, r: 0, maxR: 260, color: bDef.color, life: 0.45, maxLife: 0.45 });
+            spawnParticles(p.x, p.y, bDef.color, 20, 175);
+            addFloat(p.x, p.y - 30, `${bDef.icon} ${bDef.name}!`, bDef.color, 16);
+            showToast(`${bDef.icon} ${bDef.name}: ${bDef.sub}`);
+          }
+        }
+
         // Fixed Biome Gold Chests (stand 1.5s + pay Gold -> Free Relic + 4.5% Luck!)
         for (let i = 0; i < game.chests.length; i++) {
           const ch = game.chests[i];
@@ -4115,7 +4344,7 @@
 
         // ESCALATING SPAWN RATE EVERY MINUTE + 12% FASTER EACH STAGE
         // Normal: %100 | Boss aktifken: 1. Aşama %20, 2. Aşama %30, 3+ Aşama %40!
-        if (!game.stageCleared) {
+        if (!game.stageCleared && !isTimeStopped) {
           const mins = (game.mode === 'endless' ? game.elapsed : game.stageElapsed) / 60;
           const effMins = mins + (game.stage - 1) * 1.25;
           const isSw = !game.bossSpawned && game.swarmTimer > 0;
@@ -4152,7 +4381,7 @@
         }
 
         // Pending Boss Shadow/Flame Barrage Blasts
-        for (let i = game.bossBlasts.length - 1; i >= 0; i--) {
+        if (!isTimeStopped) for (let i = game.bossBlasts.length - 1; i >= 0; i--) {
           const bl = game.bossBlasts[i];
           bl.timer -= dt;
           if (bl.timer <= 0) {
@@ -4165,7 +4394,7 @@
         }
 
         // Lingering Boss Toxic/Magma Pools
-        for (let i = game.bossPools.length - 1; i >= 0; i--) {
+        if (!isTimeStopped) for (let i = game.bossPools.length - 1; i >= 0; i--) {
           const pl = game.bossPools[i];
           pl.life -= dt;
           pl.tick = (pl.tick || 0) - dt;
@@ -4184,6 +4413,7 @@
           if (e.hp <= 0) { game.enemies.splice(i, 1); continue; }
           if (e.hitFlash > 0) e.hitFlash -= dt;
           if (e.axeCd > 0) e.axeCd -= dt;
+          if (isTimeStopped) continue;
           if (e.slowTimer > 0) e.slowTimer -= dt;
           e.phase = (e.phase || 0) + dt * 7;
 
@@ -4229,6 +4459,7 @@
               vx += (-dy / dist) * perp; vy += (dx / dist) * perp;
             }
             e.x += vx * dt; e.y += vy * dt;
+            resolveObstacleCollision(e, e.r);
 
             // Spatial-grid neighbor separation (fast even with 200+ enemies)
             const cell = enemyGrid.get(gridKey(Math.floor(e.x / GRID_CELL), Math.floor(e.y / GRID_CELL)));
@@ -4275,7 +4506,7 @@
           if (remove) game.projectiles.splice(i, 1);
         }
 
-        for (let i = game.enemyProjectiles.length - 1; i >= 0; i--) {
+        if (!isTimeStopped) for (let i = game.enemyProjectiles.length - 1; i >= 0; i--) {
           const ep = game.enemyProjectiles[i];
           if (ep.homing) {
             const toA = Math.atan2(p.y - ep.y, p.x - ep.x);
@@ -4546,6 +4777,17 @@
           const m = Math.floor(game.timeRemaining / 60), s = Math.floor(game.timeRemaining % 60);
           ui.timerDisplay.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
           ui.timerBox.classList.toggle('danger', game.swarmTimer > 0);
+        }
+        // Active Temporary Buffs HUD pills
+        const ab = game.activeBuffs;
+        if (ab && (ab.haste > 0 || ab.frenzy > 0 || ab.timeStop > 0)) {
+          let html = '';
+          if (ab.haste > 0) html += `<div class="buff-pill haste">💨 HIZ +75% • ${ab.haste.toFixed(1)}s</div>`;
+          if (ab.frenzy > 0) html += `<div class="buff-pill frenzy">⚡ SALDIRI HIZI • ${ab.frenzy.toFixed(1)}s</div>`;
+          if (ab.timeStop > 0) html += `<div class="buff-pill timestop">⏳ ZAMAN DURDU • ${ab.timeStop.toFixed(1)}s</div>`;
+          ui.activeBuffsHud.innerHTML = html;
+        } else {
+          ui.activeBuffsHud.innerHTML = '';
         }
       }
 
@@ -4859,7 +5101,22 @@
         ctx.fillStyle = heroGlow;
         ctx.beginPath(); ctx.arc(p.x, p.y, 260, 0, Math.PI * 2); ctx.fill();
 
-        // 1.5 Standing Biome Shrines & Fixed Gold Chests
+        // 1.5 Standing Biome Shrines, Fixed Gold Chests & Solid Biome Obstacles
+        const obsSp = ART.sprites[`obs_${b.id}`];
+        const oc0 = Math.floor((minX - 60) / OBS_CELL), oc1 = Math.ceil((maxX + 60) / OBS_CELL);
+        const or0 = Math.floor((minY - 60) / OBS_CELL), or1 = Math.ceil((maxY + 60) / OBS_CELL);
+        for (let cx = oc0; cx <= oc1; cx++) {
+          for (let cy = or0; cy <= or1; cy++) {
+            const ob = getObstacleInCell(cx, cy);
+            if (!ob) continue;
+            ctx.fillStyle = 'rgba(0,0,0,0.48)';
+            ctx.beginPath(); ctx.ellipse(ob.x, ob.y + ob.r * 0.55, ob.r * 1.25, ob.r * 0.52, 0, 0, Math.PI * 2); ctx.fill();
+            if (imgReady(obsSp)) {
+              const sz = 112 * ob.scale;
+              ctx.drawImage(obsSp, ob.x - sz / 2, ob.y - sz * 0.66, sz, sz);
+            }
+          }
+        }
         for (let i = 0; i < game.shrines.length; i++) {
           const sh = game.shrines[i];
           if (sh.x + sh.r < minX || sh.x - sh.r > maxX || sh.y + sh.r < minY || sh.y - sh.r > maxY) continue;
@@ -4935,7 +5192,29 @@
           }
         }
 
-        // 4. Magnets & Pickups (Culled, no shadowBlur)
+        // 4. Magnets, Crystal Pouches, Temp Buff Drops & Pickups
+        for (const pc of game.pouches) {
+          if (pc.x < minX || pc.x > maxX || pc.y < minY || pc.y > maxY) continue;
+          const bob = Math.sin(pc.pulse || nowSec * 3.5) * 3;
+          ctx.fillStyle = 'rgba(0,0,0,0.45)';
+          ctx.beginPath(); ctx.ellipse(pc.x, pc.y + 14, 14, 5, 0, 0, Math.PI * 2); ctx.fill();
+          const pSp = ART.sprites[`pouch_${b.id}`];
+          if (imgReady(pSp)) ctx.drawImage(pSp, pc.x - 24, pc.y - 26 + bob, 48, 48);
+        }
+        for (const bd of game.buffDrops) {
+          if (bd.x < minX || bd.x > maxX || bd.y < minY || bd.y > maxY) continue;
+          const bDef = TEMP_BUFF_DEFS[bd.kind];
+          const pulse = 0.5 + 0.5 * Math.sin(bd.pulse || nowSec * 5);
+          ctx.save();
+          ctx.translate(bd.x, bd.y + Math.sin(bd.pulse || nowSec * 5) * 3.5);
+          ctx.fillStyle = `${bDef.color}33`;
+          ctx.beginPath(); ctx.arc(0, 0, bd.r + 8 + pulse * 5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#0f172a'; ctx.strokeStyle = bDef.color; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.arc(0, 0, bd.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.font = '700 18px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(bDef.icon, 0, 1);
+          ctx.restore();
+        }
         for (const mg of game.magnets) {
           if (mg.x < minX || mg.x > maxX || mg.y < minY || mg.y > maxY) continue;
           ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3.5;
@@ -5148,6 +5427,10 @@
           ctx.fillStyle = `rgba(217, 70, 239, ${game.portalFlash * 0.45})`;
           ctx.fillRect(0, 0, W, H);
         }
+        if (game.activeBuffs && game.activeBuffs.timeStop > 0) {
+          ctx.fillStyle = 'rgba(139, 92, 246, 0.14)';
+          ctx.fillRect(0, 0, W, H);
+        }
 
         // Off-screen Pointers (Merchant & Stage Portal)
         if (game.merchant) drawPointerArrow(game.merchant.x, game.merchant.y, '#facc15', 'SATICI');
@@ -5206,6 +5489,8 @@
         }
         const shCol = (BIOME_SHRINES[game.biome.id] || BIOME_SHRINES.forest).color;
         for (const mg of game.magnets) plot(mg.x, mg.y, '#38bdf8', 3.2, true);
+        for (const pc of game.pouches) plot(pc.x, pc.y, '#e879f9', 3.4, true, true);
+        for (const bd of game.buffDrops) plot(bd.x, bd.y, TEMP_BUFF_DEFS[bd.kind].color, 3.8, true);
         for (const sh of game.shrines) if (!sh.used) plot(sh.x, sh.y, shCol, 4.0, true, true);
         for (const ch of game.chests) if (!ch.opened) plot(ch.x, ch.y, '#fbbf24', 3.2, false, false);
         if (game.merchant) plot(game.merchant.x, game.merchant.y, '#facc15', 4.2, true);
