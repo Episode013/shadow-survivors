@@ -22,7 +22,8 @@
       {
         "provider": "github",
         "owner": "Episode013",
-        "repo": "shadow-survivors"
+        "repo": "shadow-survivors",
+        "releaseType": "release"
       }
     ],
     "directories": {
