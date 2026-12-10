@@ -2,17 +2,25 @@
 const fs = require('fs');
 const path = require('path');
 
-const newVer = process.argv[2];
+const arg = process.argv[2];
+const root = path.join(__dirname, '..');
+const pkgPath = path.join(root, 'package.json');
+const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+
+let newVer = arg;
+if (arg === 'patch' || arg === 'minor' || arg === 'major') {
+  const [maj, min, pat] = pkg.version.split('.').map(Number);
+  if (arg === 'patch') newVer = `${maj}.${min}.${pat + 1}`;
+  else if (arg === 'minor') newVer = `${maj}.${min + 1}.0`;
+  else newVer = `${maj + 1}.0.0`;
+}
+
 if (!newVer || !/^\d+\.\d+\.\d+$/.test(newVer)) {
-  console.error('Kullanim: npm run bump -- 2.1.0');
+  console.error('Kullanim: npm run bump -- patch | minor | major | 2.3.1');
   process.exit(1);
 }
 
-const root = path.join(__dirname, '..');
-
 // 1. package.json
-const pkgPath = path.join(root, 'package.json');
-const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
 pkg.version = newVer;
 fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n');
 
