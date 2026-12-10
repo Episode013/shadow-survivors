@@ -1098,6 +1098,18 @@
     </div>
   </div>
 
+  <!-- CHEST LOOT MODAL -->
+  <div class="overlay-screen" id="chestLootScreen">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title gold-title" id="chestLootTitle">HAZİNE SANDIĞI AÇILDI!</div>
+        <div class="modal-desc" id="chestLootSub">+%4.5 Şans kazandın!</div>
+      </div>
+      <div class="choices-list" id="chestLootCard"></div>
+      <button class="btn-primary" id="closeChestLootBtn">HARİKA!</button>
+    </div>
+  </div>
+
   <!-- MERCHANT MODAL (VANISHES AFTER 1 PURCHASE) -->
   <div class="overlay-screen" id="merchantScreen">
     <div class="modal-card">
@@ -1151,7 +1163,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = '2.3.2';
+      const APP_VERSION = '2.4.0';
 
       // =========================================================================
       // 1. CRISP DARK-FANTASY SVG ICONS
@@ -1187,7 +1199,8 @@
       const DEFAULT_STATS = {
         runs: 0, totalKills: 0, totalTime: 0, bestKills: 0, bestLevel: 0, bossKills: 0, miniBossKills: 0,
         stagesCleared: 0, mapsCleared: 0, bestEndless: 0, totalGold: 0, crystalsEarned: 0, deaths: 0,
-        relicsBought: 0, legendaryBought: 0, executes: 0, hardClears: 0, nightmareClears: 0, maxWeaponLvl: 0
+        relicsBought: 0, legendaryBought: 0, executes: 0, hardClears: 0, nightmareClears: 0, maxWeaponLvl: 0,
+        chestsOpened: 0, killsByType: {}
       };
       const DEFAULT_SAVE = {
         crystals: 0,
@@ -1196,14 +1209,14 @@
         selectedMode: 'story',
         difficulty: 'normal',
         unlockedChars: ['shadow'],
-        unlockedBiomes: ['forest', 'temple', 'ruins'],
+        unlockedBiomes: ['forest'],
         weaponSlots: 2,
         bookSlots: 2,
         unlockedWeapons: ['dagger', 'fireball', 'axe'],
-        unlockedBooks: ['speed', 'crit', 'power'],
+        unlockedBooks: ['speed', 'crit', 'power', 'fortune'],
         achievements: [],
         mapProgress: {},
-        stats: { ...DEFAULT_STATS },
+        stats: { ...DEFAULT_STATS, killsByType: {} },
         settings: { sfx: true, ambient: false, shake: true, dmgNumbers: true, highParticles: true, vibration: true, joyMode: 'dynamic', zoom: 'auto', showFps: false }
       };
 
@@ -1213,6 +1226,10 @@
           if (!raw) return JSON.parse(JSON.stringify(DEFAULT_SAVE));
           const p = JSON.parse(raw);
           const arr = (v, d) => Array.isArray(v) ? v : d;
+          const st = { ...DEFAULT_STATS, ...(p.stats || {}) };
+          if (!st.killsByType || typeof st.killsByType !== 'object') st.killsByType = {};
+          const books = arr(p.unlockedBooks, ['speed', 'crit', 'power', 'fortune']);
+          if (!books.includes('fortune')) books.push('fortune');
           return {
             crystals: Number(p.crystals) || 0,
             selectedChar: p.selectedChar || 'shadow',
@@ -1220,14 +1237,14 @@
             selectedMode: p.selectedMode === 'endless' ? 'endless' : 'story',
             difficulty: ['easy', 'normal', 'hard', 'nightmare'].includes(p.difficulty) ? p.difficulty : 'normal',
             unlockedChars: arr(p.unlockedChars, ['shadow']),
-            unlockedBiomes: Array.from(new Set(['forest', 'temple', 'ruins', ...arr(p.unlockedBiomes, [])])),
+            unlockedBiomes: arr(p.unlockedBiomes, ['forest']),
             weaponSlots: Math.min(5, Math.max(2, Number(p.weaponSlots) || 2)),
             bookSlots: Math.min(5, Math.max(2, Number(p.bookSlots) || 2)),
             unlockedWeapons: arr(p.unlockedWeapons, ['dagger', 'fireball', 'axe']),
-            unlockedBooks: arr(p.unlockedBooks, ['speed', 'crit', 'power']),
+            unlockedBooks: books,
             achievements: arr(p.achievements, []),
             mapProgress: (p.mapProgress && typeof p.mapProgress === 'object') ? p.mapProgress : {},
-            stats: { ...DEFAULT_STATS, ...(p.stats || {}) },
+            stats: st,
             settings: { ...DEFAULT_SAVE.settings, ...(p.settings || {}) }
           };
         } catch (e) { return JSON.parse(JSON.stringify(DEFAULT_SAVE)); }
@@ -1272,9 +1289,35 @@
         volcano:   { name: 'Magma Ocağı',            short: 'MAGMA OCAĞI',   color: '#f97316', glow: 'rgba(249, 115, 22, 0.17)',  desc: 'Volkanın ateşi silahlarını biliyor — 3 güçlendirmeden birini seç' }
       };
 
+      const BIOME_CHESTS = {
+        forest:    { name: 'Yosunlu Meşe Sandık',    color: '#4ade80', trim: '#c69a52', body: '#3f2e1d' },
+        temple:    { name: 'Altın Tapınak Sandığı',  color: '#facc15', trim: '#f59e0b', body: '#5c3a10' },
+        ruins:     { name: 'Astral Kristal Sandık',  color: '#c084fc', trim: '#8b5cf6', body: '#1e1b4b' },
+        graveyard: { name: 'Demir Tabut Sandığı',    color: '#22d3ee', trim: '#64748b', body: '#1e293b' },
+        volcano:   { name: 'Volkanik Bazalt Sandık', color: '#f97316', trim: '#ef4444', body: '#2c1109' }
+      };
+
+      // Sıralı harita açma kuralları: Önceki harita 3/3 VEYA özel görev!
+      const BIOME_UNLOCKS = {
+        forest:    { prev: null,        questLabel: () => '', checkQuest: () => true },
+        temple:    { prev: 'forest',    questLabel: (st) => `Orman 3/3 veya İskelet ${(st.killsByType.skeleton || 0)}/400`, checkQuest: (st) => (st.killsByType.skeleton || 0) >= 400 },
+        ruins:     { prev: 'temple',    questLabel: (st) => `Tapınak 3/3 veya Örümcek ${(st.killsByType.spider || 0)}/500`, checkQuest: (st) => (st.killsByType.spider || 0) >= 500 },
+        graveyard: { prev: 'ruins',     questLabel: (st) => `Harabeler 3/3 veya Hayalet ${(st.killsByType.wraith || 0)}/400`, checkQuest: (st) => (st.killsByType.wraith || 0) >= 400 },
+        volcano:   { prev: 'graveyard', questLabel: (st) => `Mezarlık 3/3 veya 10 Boss (${st.bossKills}/10)`, checkQuest: (st) => (st.bossKills || 0) >= 10 }
+      };
+
+      function isBiomeUnlocked(id) {
+        if (id === 'forest') return true;
+        const rule = BIOME_UNLOCKS[id];
+        if (!rule) return true;
+        if (rule.prev && (save.mapProgress[rule.prev] || 0) >= STAGE_COUNT) return true;
+        if (rule.checkQuest(save.stats)) return true;
+        return false;
+      }
+
       const STAGE_COUNT = 3;
-      const STAGE_POWER = 3; // Her aşama düşmanlar ve bosslar 3 kat güçlü
-      const ENDLESS_POWER = 2;
+      const STAGE_POWER = 6; // Her aşama düşmanlar ve bosslar 6 kat güçlü!
+      const ENDLESS_POWER = 2.5;
       const STAGE_TINTS = [null, 'rgba(127, 29, 29, 0.10)', 'rgba(88, 28, 135, 0.16)'];
 
       const DIFFICULTIES = {
@@ -1285,7 +1328,7 @@
       };
 
       const MODES = {
-        story: { id: 'story', name: 'HİKAYE MODU', sub: '3 Aşama • Her aşama 3x güçlü' },
+        story: { id: 'story', name: 'HİKAYE MODU', sub: '3 Aşama • Her aşama 6x güçlü' },
         endless: { id: 'endless', name: 'SONSUZ MOD', sub: 'Bitmeyen dalgalar • Rekor kır' }
       };
 
@@ -1317,52 +1360,64 @@
       };
 
       const RARITIES = [
-        { id: 'common', name: 'Sıradan', cls: 'rarity-common', badge: 'badge-common', weight: 48, border: '#64748b' },
-        { id: 'rare', name: 'Nadir', cls: 'rarity-rare', badge: 'badge-rare', weight: 30, border: '#3b82f6' },
-        { id: 'epic', name: 'Destansı', cls: 'rarity-epic', badge: 'badge-epic', weight: 15, border: '#a855f7' },
-        { id: 'legendary', name: 'Efsanevi', cls: 'rarity-legendary', badge: 'badge-legendary', weight: 7, border: '#f59e0b' }
+        { id: 'common', name: 'Sıradan', cls: 'rarity-common', badge: 'badge-common', weight: 52, border: '#64748b', wpnMult: 1.0 },
+        { id: 'rare', name: 'Nadir', cls: 'rarity-rare', badge: 'badge-rare', weight: 30, border: '#3b82f6', wpnMult: 1.35 },
+        { id: 'epic', name: 'Destansı', cls: 'rarity-epic', badge: 'badge-epic', weight: 13, border: '#a855f7', wpnMult: 1.75 },
+        { id: 'legendary', name: 'Efsanevi', cls: 'rarity-legendary', badge: 'badge-legendary', weight: 5, border: '#f59e0b', wpnMult: 2.35 }
       ];
 
-      function rollRarity() {
-        let r = Math.random() * 100;
-        for (const rar of RARITIES) { r -= rar.weight; if (r <= 0) return rar; }
+      function rollRarity(extraLuck = 0) {
+        const lk = Math.max(0, ((game && game.stats) ? game.stats.luck : 0) + extraLuck);
+        // Şans arttıkça Sıradan azalır, Nadir/Destansı/Efsanevi oranları yükselir!
+        const wLeg = Math.min(34, 5 + lk * 28);
+        const wEpic = Math.min(34, 13 + lk * 26);
+        const wRare = Math.min(38, 30 + lk * 14);
+        const wCom = Math.max(8, 100 - wLeg - wEpic - wRare);
+        const weights = [wCom, wRare, wEpic, wLeg];
+        let total = wCom + wRare + wEpic + wLeg;
+        let r = Math.random() * total;
+        for (let i = 0; i < RARITIES.length; i++) {
+          r -= weights[i];
+          if (r <= 0) return RARITIES[i];
+        }
         return RARITIES[0];
       }
 
       const BOOKS_DEF = {
-        speed: { id: 'speed', name: 'Hız Kitabı', svg: SVG.book('#1d4ed8'), cost: 0, vals: { common: 6, rare: 12, epic: 20, legendary: 30 }, desc: (v) => `+%${v} Saldırı Hızı`, apply: (s, p, v) => { s.attackSpeed += v / 100; } },
-        crit: { id: 'crit', name: 'Keskinlik Kitabı', svg: SVG.book('#b45309'), cost: 0, vals: { common: 4, rare: 8, epic: 14, legendary: 22 }, desc: (v) => `+%${v} Kritik İhtimali`, apply: (s, p, v) => { s.critChance += v / 100; } },
-        power: { id: 'power', name: 'Yıkım Kitabı', svg: SVG.book('#991b1b'), cost: 0, vals: { common: 8, rare: 15, epic: 24, legendary: 38 }, desc: (v) => `+%${v} Tüm Silah Hasarı`, apply: (s, p, v) => { s.damageMult += v / 100; } },
-        area: { id: 'area', name: 'Genişleme Kitabı', svg: SVG.book('#6d28d9'), cost: 16, vals: { common: 8, rare: 15, epic: 24, legendary: 36 }, desc: (v) => `+%${v} Silah & Büyü Alanı`, apply: (s, p, v) => { s.areaMult += v / 100; } },
-        agility: { id: 'agility', name: 'Rüzgar Kitabı', svg: SVG.book('#0f766e'), cost: 18, vals: { common: 6, rare: 12, epic: 18, legendary: 28 }, desc: (v) => `+%${v} Hareket Hızı`, apply: (s, p, v) => { s.moveSpeed *= (1 + v / 100); } },
-        vitality: { id: 'vitality', name: 'Yaşam Kitabı', svg: SVG.book('#15803d'), cost: 18, vals: { common: 18, rare: 32, epic: 55, legendary: 85 }, desc: (v) => `+${v} Maks Can & +${(v / 35).toFixed(1)} Can/sn`, apply: (s, p, v) => { p.maxHp += v; p.hp += v; s.regen += v / 35; } },
-        luck: { id: 'luck', name: 'Servet Kitabı', svg: SVG.book('#a16207'), cost: 22, vals: { common: 12, rare: 24, epic: 38, legendary: 60 }, desc: (v) => `+%${v} Altın & XP Kazancı`, apply: (s, p, v) => { s.goldMult += v / 100; s.xpMult += v / 100; } },
-        magnet: { id: 'magnet', name: 'Çekim Kitabı', svg: SVG.book('#0369a1'), cost: 15, vals: { common: 15, rare: 30, epic: 50, legendary: 80 }, desc: (v) => `+%${v} Toplama Alanı`, apply: (s, p, v) => { s.pickupRange *= (1 + v / 100); } },
-        armor: { id: 'armor', name: 'Taş Deri Kitabı', svg: SVG.book('#57534e'), cost: 20, vals: { common: 1, rare: 2, epic: 3, legendary: 5 }, desc: (v) => `+${v} Zırh`, apply: (s, p, v) => { s.armor += v; } },
-        shadow: { id: 'shadow', name: 'Gölge Kitabı', svg: SVG.book('#312e81'), cost: 24, vals: { common: 3, rare: 5, epic: 8, legendary: 12 }, desc: (v) => `+%${v} Kaçınma`, apply: (s, p, v) => { s.dodge += v / 100; } }
+        speed:    { id: 'speed', name: 'Hız Kitabı', svg: SVG.book('#1d4ed8'), cost: 0, vals: { common: 5, rare: 9, epic: 14, legendary: 21 }, desc: (v) => `+%${v} Saldırı Hızı`, apply: (s, p, v) => { s.attackSpeed += v / 100; } },
+        crit:     { id: 'crit', name: 'Keskinlik Kitabı', svg: SVG.book('#b45309'), cost: 0, vals: { common: 3, rare: 6, epic: 10, legendary: 16 }, desc: (v) => `+%${v} Kritik İhtimali`, apply: (s, p, v) => { s.critChance += v / 100; } },
+        power:    { id: 'power', name: 'Yıkım Kitabı', svg: SVG.book('#991b1b'), cost: 0, vals: { common: 6, rare: 11, epic: 17, legendary: 25 }, desc: (v) => `+%${v} Tüm Silah Hasarı`, apply: (s, p, v) => { s.damageMult += v / 100; } },
+        fortune:  { id: 'fortune', name: 'Şans Kitabı', svg: SVG.book('#10b981'), cost: 0, vals: { common: 6, rare: 11, epic: 18, legendary: 28 }, desc: (v) => `+%${v} Şans (Daha nadir silah, kitap & sandık eşyası)`, apply: (s, p, v) => { s.luck += v / 100; } },
+        area:     { id: 'area', name: 'Genişleme Kitabı', svg: SVG.book('#6d28d9'), cost: 16, vals: { common: 6, rare: 11, epic: 17, legendary: 25 }, desc: (v) => `+%${v} Silah & Büyü Alanı`, apply: (s, p, v) => { s.areaMult += v / 100; } },
+        agility:  { id: 'agility', name: 'Rüzgar Kitabı', svg: SVG.book('#0f766e'), cost: 18, vals: { common: 5, rare: 9, epic: 14, legendary: 20 }, desc: (v) => `+%${v} Hareket Hızı`, apply: (s, p, v) => { s.moveSpeed *= (1 + v / 100); } },
+        vitality: { id: 'vitality', name: 'Yaşam Kitabı', svg: SVG.book('#15803d'), cost: 18, vals: { common: 14, rare: 24, epic: 38, legendary: 58 }, desc: (v) => `+${v} Maks Can & +${(v / 45).toFixed(1)} Can/sn`, apply: (s, p, v) => { p.maxHp += v; p.hp += v; s.regen += v / 45; } },
+        luck:     { id: 'luck', name: 'Servet Kitabı', svg: SVG.book('#a16207'), cost: 22, vals: { common: 8, rare: 14, epic: 22, legendary: 30 }, desc: (v) => `+%${v} Altın & XP Kazancı`, apply: (s, p, v) => { s.goldMult += v / 100; s.xpMult += v / 100; } },
+        magnet:   { id: 'magnet', name: 'Çekim Kitabı', svg: SVG.book('#0369a1'), cost: 15, vals: { common: 12, rare: 22, epic: 35, legendary: 52 }, desc: (v) => `+%${v} Toplama Alanı`, apply: (s, p, v) => { s.pickupRange *= (1 + v / 100); } },
+        armor:    { id: 'armor', name: 'Taş Deri Kitabı', svg: SVG.book('#57534e'), cost: 20, vals: { common: 1, rare: 2, epic: 3, legendary: 4 }, desc: (v) => `+${v} Zırh`, apply: (s, p, v) => { s.armor += v; } },
+        shadow:   { id: 'shadow', name: 'Gölge Kitabı', svg: SVG.book('#312e81'), cost: 24, vals: { common: 2, rare: 4, epic: 6, legendary: 9 }, desc: (v) => `+%${v} Kaçınma`, apply: (s, p, v) => { s.dodge += v / 100; } }
       };
 
-      // MERCHANT RELICS WITH RARITY TIERS (Including Legendary Azrail'in Mührü)
+      // MERCHANT RELICS — Distinct Rarity Pricing (Common ~20, Rare ~45, Epic ~90, Legendary ~165)
       const MERCHANT_RELICS = [
-        // Common
-        { id: 'iron_buckler', name: 'Demir Kalkan Parçası', rarity: 'common', price: 18, col: '#64748b', desc: '+3 Zırh & +20 Maks Can', apply: (s, p) => { s.armor += 3; p.maxHp += 20; p.hp += 20; } },
-        { id: 'swift_boots', name: 'Avcı Çizmesi', rarity: 'common', price: 18, col: '#0d9488', desc: '+%12 Hareket Hızı & +%25 Toplama Alanı', apply: (s) => { s.moveSpeed *= 1.12; s.pickupRange *= 1.25; } },
-        { id: 'midas_coin', name: 'Midas Sikkesi', rarity: 'common', price: 16, col: '#ca8a04', desc: '+%25 Altın Kazancı', apply: (s) => { s.goldMult += 0.25; } },
-        // Rare
-        { id: 'vamp_fang', name: 'Vampir Dişi', rarity: 'rare', price: 28, col: '#dc2626', desc: '+%8 Can Çalma & +15 Maks Can', apply: (s, p) => { s.lifesteal += 0.08; p.maxHp += 15; p.hp += 15; } },
-        { id: 'chrono_amulet', name: 'Zaman Tılsımı', rarity: 'rare', price: 30, col: '#2563eb', desc: '+%18 Saldırı Hızı', apply: (s) => { s.attackSpeed += 0.18; } },
-        { id: 'frost_core', name: 'Buzul Çekirdeği', rarity: 'rare', price: 28, col: '#0284c7', desc: 'Yaklaşan düşmanları sürekli yavaşlatan buz aurası', apply: (s) => { s.frostAura = true; } },
-        // Epic
-        { id: 'titan_gauntlet', name: 'Titan Eldiveni', rarity: 'epic', price: 42, col: '#9333ea', desc: '+%26 Hasar & güçlü geri itme', apply: (s) => { s.damageMult += 0.26; s.knockbackMult += 0.6; } },
-        { id: 'assassin_eye', name: 'Suikastçı Gözü', rarity: 'epic', price: 40, col: '#c026d3', desc: '+%16 Kritik İhtimali & +%40 Kritik Hasar', apply: (s) => { s.critChance += 0.16; s.critMult += 0.40; } },
-        { id: 'storm_ring', name: 'Fırtına Yüzüğü', rarity: 'epic', price: 44, col: '#38bdf8', desc: '+1 Ekstra Mermi/Sıçrama & +%12 Saldırı Hızı', apply: (s) => { s.bonusProj += 1; s.attackSpeed += 0.12; } },
-        // Legendary
-        { id: 'reaper_seal', name: "Azrail'in Mührü", rarity: 'legendary', price: 58, svg: SVG.reaper, col: '#f59e0b', desc: '%5 ihtimalle Boss ve Mini-Boss haricindeki düşmanlara TEK ATAR (İNFAZ!)', apply: (s) => { s.executeChance += 0.05; } },
-        { id: 'phoenix_ember', name: 'Anka Külü', rarity: 'legendary', price: 54, col: '#ea580c', desc: 'Ölümcül darbede 1 kez %60 canla dirilir ve etrafı yakar', apply: (s) => { s.revives += 1; } },
-        { id: 'midas_chalice', name: 'Kadim Midas Kadehi', rarity: 'legendary', price: 50, col: '#eab308', desc: '+%50 Altın, +%30 XP & +%50 Kristal Şansı', apply: (s) => { s.goldMult += 0.50; s.xpMult += 0.30; s.crystalLuck += 0.5; } },
-        { id: 'soul_lantern', name: 'Ruh Feneri', rarity: 'rare', price: 26, col: '#22d3ee', desc: '+%30 XP Kazancı & +%20 Toplama Alanı', apply: (s) => { s.xpMult += 0.30; s.pickupRange *= 1.2; } },
-        { id: 'dark_cloak', name: 'Kara Pelerin', rarity: 'epic', price: 40, col: '#4338ca', desc: '+%10 Kaçınma & +%10 Hareket Hızı', apply: (s) => { s.dodge += 0.10; s.moveSpeed *= 1.10; } },
-        { id: 'dragon_heart', name: 'Ejder Kalbi', rarity: 'legendary', price: 56, col: '#dc2626', desc: '+60 Maks Can, +2 Can/sn & +%15 Hasar', apply: (s, p) => { p.maxHp += 60; p.hp += 60; s.regen += 2; s.damageMult += 0.15; } }
+        // Common (18-22 Altın)
+        { id: 'iron_buckler', name: 'Demir Kalkan Parçası', rarity: 'common', price: 20, col: '#64748b', desc: '+2 Zırh & +16 Maks Can', apply: (s, p) => { s.armor += 2; p.maxHp += 16; p.hp += 16; } },
+        { id: 'swift_boots', name: 'Avcı Çizmesi', rarity: 'common', price: 20, col: '#0d9488', desc: '+%9 Hareket Hızı & +%20 Toplama Alanı', apply: (s) => { s.moveSpeed *= 1.09; s.pickupRange *= 1.20; } },
+        { id: 'midas_coin', name: 'Midas Sikkesi', rarity: 'common', price: 18, col: '#ca8a04', desc: '+%18 Altın Kazancı', apply: (s) => { s.goldMult += 0.18; } },
+        // Rare (42-48 Altın)
+        { id: 'vamp_fang', name: 'Vampir Dişi', rarity: 'rare', price: 45, col: '#dc2626', desc: '+%6 Can Çalma & +12 Maks Can', apply: (s, p) => { s.lifesteal += 0.06; p.maxHp += 12; p.hp += 12; } },
+        { id: 'chrono_amulet', name: 'Zaman Tılsımı', rarity: 'rare', price: 48, col: '#2563eb', desc: '+%13 Saldırı Hızı', apply: (s) => { s.attackSpeed += 0.13; } },
+        { id: 'frost_core', name: 'Buzul Çekirdeği', rarity: 'rare', price: 44, col: '#0284c7', desc: 'Yaklaşan düşmanları sürekli yavaşlatan buz aurası', apply: (s) => { s.frostAura = true; } },
+        { id: 'soul_lantern', name: 'Ruh Feneri', rarity: 'rare', price: 42, col: '#22d3ee', desc: '+%18 XP Kazancı & +%15 Toplama Alanı', apply: (s) => { s.xpMult += 0.18; s.pickupRange *= 1.15; } },
+        // Epic (85-95 Altın)
+        { id: 'titan_gauntlet', name: 'Titan Eldiveni', rarity: 'epic', price: 90, col: '#9333ea', desc: '+%20 Hasar & güçlü geri itme', apply: (s) => { s.damageMult += 0.20; s.knockbackMult += 0.5; } },
+        { id: 'assassin_eye', name: 'Suikastçı Gözü', rarity: 'epic', price: 88, col: '#c026d3', desc: '+%12 Kritik İhtimali & +%30 Kritik Hasar', apply: (s) => { s.critChance += 0.12; s.critMult += 0.30; } },
+        { id: 'storm_ring', name: 'Fırtına Yüzüğü', rarity: 'epic', price: 95, col: '#38bdf8', desc: '+1 Ekstra Mermi/Sıçrama & +%8 Saldırı Hızı', apply: (s) => { s.bonusProj += 1; s.attackSpeed += 0.08; } },
+        { id: 'dark_cloak', name: 'Kara Pelerin', rarity: 'epic', price: 85, col: '#4338ca', desc: '+%8 Kaçınma & +%8 Hareket Hızı', apply: (s) => { s.dodge += 0.08; s.moveSpeed *= 1.08; } },
+        // Legendary (150-175 Altın)
+        { id: 'reaper_seal', name: "Azrail'in Mührü", rarity: 'legendary', price: 175, svg: SVG.reaper, col: '#f59e0b', desc: '%5 ihtimalle Boss ve Mini-Boss haricindeki düşmanlara TEK ATAR (İNFAZ!)', apply: (s) => { s.executeChance += 0.05; } },
+        { id: 'phoenix_ember', name: 'Anka Külü', rarity: 'legendary', price: 165, col: '#ea580c', desc: 'Ölümcül darbede 1 kez %60 canla dirilir ve etrafı yakar', apply: (s) => { s.revives += 1; } },
+        { id: 'midas_chalice', name: 'Kadim Midas Kadehi', rarity: 'legendary', price: 150, col: '#eab308', desc: '+%30 Altın, +%30 XP & +%35 Kristal Şansı', apply: (s) => { s.goldMult += 0.30; s.xpMult += 0.30; s.crystalLuck += 0.35; } },
+        { id: 'dragon_heart', name: 'Ejder Kalbi', rarity: 'legendary', price: 170, col: '#dc2626', desc: '+45 Maks Can, +1.5 Can/sn & +%14 Hasar', apply: (s, p) => { p.maxHp += 45; p.hp += 45; s.regen += 1.5; s.damageMult += 0.14; } }
       ];
 
       const ENEMY_TYPES = {
@@ -1382,18 +1437,18 @@
         shaman: { name: 'Kül Şamanı', r: 15, hp: 82, speed: 60, dmg: 14, color: '#431407', accent: '#fb923c', xp: 13, gold: 0.4, shape: 'mage', ranged: true, triple: true }
       };
 
-      // MOSSY MONOLITH SHRINE BLESSINGS (3 Stat Choices)
+      // BIOME SHRINE BLESSINGS (Balanced slightly tougher + Lucky scaling)
       const SHRINE_BLESSINGS = [
-        { id: 'dmg', name: 'Yıkım Rünü', col: '#ef4444', vals: { common: 10, rare: 16, epic: 24, legendary: 36 }, desc: (v) => `+%${v} Tüm Silah Hasarı`, apply: (s, p, v) => { s.damageMult += v / 100; } },
-        { id: 'aspd', name: 'Çeviklik Rünü', col: '#38bdf8', vals: { common: 8, rare: 14, epic: 22, legendary: 32 }, desc: (v) => `+%${v} Saldırı Hızı`, apply: (s, p, v) => { s.attackSpeed += v / 100; } },
-        { id: 'spd', name: 'Rüzgâr Rünü', col: '#2dd4bf', vals: { common: 7, rare: 12, epic: 18, legendary: 26 }, desc: (v) => `+%${v} Hareket Hızı`, apply: (s, p, v) => { s.moveSpeed *= (1 + v / 100); } },
-        { id: 'hp', name: 'Yaşam Yosunu', col: '#22c55e', vals: { common: 25, rare: 45, epic: 70, legendary: 110 }, desc: (v) => `+${v} Maks Can & +${v} Anında İyileşme`, apply: (s, p, v) => { p.maxHp += v; p.hp = Math.min(p.maxHp, p.hp + v); } },
-        { id: 'crit', name: 'Keskin Göz Rünü', col: '#f59e0b', vals: { common: 5, rare: 9, epic: 14, legendary: 22 }, desc: (v) => `+%${v} Kritik İhtimali & +%${v * 2} Kritik Hasar`, apply: (s, p, v) => { s.critChance += v / 100; s.critMult += (v * 2) / 100; } },
-        { id: 'armor', name: 'Taş Zırh Rünü', col: '#94a3b8', vals: { common: 2, rare: 4, epic: 6, legendary: 9 }, desc: (v) => `+${v} Zırh & +%${v} Kaçınma`, apply: (s, p, v) => { s.armor += v; s.dodge += v / 100; } },
-        { id: 'area', name: 'Genişleme Rünü', col: '#a855f7', vals: { common: 10, rare: 18, epic: 28, legendary: 40 }, desc: (v) => `+%${v} Büyü & Silah Alanı`, apply: (s, p, v) => { s.areaMult += v / 100; } },
-        { id: 'leech', name: 'Kan Yosunu', col: '#dc2626', vals: { common: 4, rare: 7, epic: 11, legendary: 16 }, desc: (v) => `+%${v} Can Çalma & +${(v / 4).toFixed(1)} Can/sn`, apply: (s, p, v) => { s.lifesteal += v / 100; s.regen += v / 4; } },
-        { id: 'greed', name: 'Bereket Rünü', col: '#eab308', vals: { common: 15, rare: 28, epic: 42, legendary: 65 }, desc: (v) => `+%${v} XP & Altın Kazancı, +%${v} Toplama Alanı`, apply: (s, p, v) => { s.xpMult += v / 100; s.goldMult += v / 100; s.pickupRange *= (1 + v / 100); } },
-        { id: 'proj', name: 'Çoklu Atış Rünü', col: '#c084fc', vals: { common: 1, rare: 1, epic: 1, legendary: 2 }, desc: (v) => `+${v} Ekstra Mermi / Balta / Sıçrama`, apply: (s, p, v) => { s.bonusProj += v; } }
+        { id: 'dmg', name: 'Yıkım Rünü', col: '#ef4444', vals: { common: 7, rare: 12, epic: 18, legendary: 26 }, desc: (v) => `+%${v} Tüm Silah Hasarı`, apply: (s, p, v) => { s.damageMult += v / 100; } },
+        { id: 'aspd', name: 'Çeviklik Rünü', col: '#38bdf8', vals: { common: 6, rare: 10, epic: 16, legendary: 23 }, desc: (v) => `+%${v} Saldırı Hızı`, apply: (s, p, v) => { s.attackSpeed += v / 100; } },
+        { id: 'spd', name: 'Rüzgâr Rünü', col: '#2dd4bf', vals: { common: 5, rare: 9, epic: 14, legendary: 20 }, desc: (v) => `+%${v} Hareket Hızı`, apply: (s, p, v) => { s.moveSpeed *= (1 + v / 100); } },
+        { id: 'hp', name: 'Yaşam Kutsaması', col: '#22c55e', vals: { common: 18, rare: 32, epic: 50, legendary: 75 }, desc: (v) => `+${v} Maks Can & +${v} Anında İyileşme`, apply: (s, p, v) => { p.maxHp += v; p.hp = Math.min(p.maxHp, p.hp + v); } },
+        { id: 'crit', name: 'Keskin Göz Rünü', col: '#f59e0b', vals: { common: 4, rare: 7, epic: 11, legendary: 16 }, desc: (v) => `+%${v} Kritik İhtimali & +%${v * 2} Kritik Hasar`, apply: (s, p, v) => { s.critChance += v / 100; s.critMult += (v * 2) / 100; } },
+        { id: 'armor', name: 'Taş Zırh Rünü', col: '#94a3b8', vals: { common: 1, rare: 2, epic: 4, legendary: 6 }, desc: (v) => `+${v} Zırh & +%${v} Kaçınma`, apply: (s, p, v) => { s.armor += v; s.dodge += v / 100; } },
+        { id: 'area', name: 'Genişleme Rünü', col: '#a855f7', vals: { common: 7, rare: 12, epic: 19, legendary: 28 }, desc: (v) => `+%${v} Büyü & Silah Alanı`, apply: (s, p, v) => { s.areaMult += v / 100; } },
+        { id: 'leech', name: 'Kan Rünü', col: '#dc2626', vals: { common: 3, rare: 5, epic: 8, legendary: 12 }, desc: (v) => `+%${v} Can Çalma & +${(v / 5).toFixed(1)} Can/sn`, apply: (s, p, v) => { s.lifesteal += v / 100; s.regen += v / 5; } },
+        { id: 'greed', name: 'Bereket Rünü', col: '#eab308', vals: { common: 8, rare: 14, epic: 22, legendary: 30 }, desc: (v) => `+%${v} XP & Altın Kazancı, +%${v} Toplama Alanı`, apply: (s, p, v) => { s.xpMult += v / 100; s.goldMult += v / 100; s.pickupRange *= (1 + v / 100); } },
+        { id: 'luck', name: 'Talih Rünü', col: '#10b981', vals: { common: 6, rare: 11, epic: 18, legendary: 28 }, desc: (v) => `+%${v} Şans (Daha nadir ganimet & geliştirmeler)`, apply: (s, p, v) => { s.luck += v / 100; } }
       ];
 
       // ACHIEVEMENTS (Başarımlar) — check(st) => [mevcut, hedef]
@@ -1812,6 +1867,30 @@
           g.strokeStyle = '#fb923c'; g.lineWidth = 2.8;
           g.beginPath(); g.moveTo(-10, -4); g.lineTo(-16, 18); g.lineTo(-8, 34); g.moveTo(10, -4); g.lineTo(14, 22); g.stroke();
         });
+
+        // BIOME-THEMED TREASURE CHEST SPRITES (Closed & Open states)
+        for (const [bid, cfg] of Object.entries(BIOME_CHESTS)) {
+          ART.sprites[`chest_${bid}`] = makeSpriteCanvas(128, (g) => {
+            g.lineJoin = 'round';
+            // Chest body
+            g.fillStyle = cfg.body; g.strokeStyle = '#090b0f'; g.lineWidth = 3.5;
+            g.beginPath(); g.roundRect(-34, -8, 68, 42, 6); g.fill(); g.stroke();
+            // Domed lid
+            g.fillStyle = cfg.body;
+            g.beginPath(); g.moveTo(-36, -6); g.quadraticCurveTo(-36, -32, 0, -32); g.quadraticCurveTo(36, -32, 36, -6); g.closePath(); g.fill(); g.stroke();
+            // Metallic/themed bands
+            g.fillStyle = cfg.trim;
+            g.fillRect(-24, -29, 8, 62); g.fillRect(16, -29, 8, 62);
+            g.fillRect(-35, -10, 70, 7);
+            // Glowing biome rune lock
+            g.fillStyle = cfg.color; g.strokeStyle = '#090b0f'; g.lineWidth = 2.4;
+            g.beginPath(); g.moveTo(0, -16); g.lineTo(10, -4); g.lineTo(0, 8); g.lineTo(-10, -4); g.closePath(); g.fill(); g.stroke();
+            if (bid === 'forest') {
+              // Moss tufts on forest chest
+              g.fillStyle = '#15803d'; g.beginPath(); g.ellipse(-18, -28, 12, 5, -0.2, 0, Math.PI * 2); g.ellipse(20, -25, 10, 4, 0.2, 0, Math.PI * 2); g.fill();
+            }
+          });
+        }
       }
 
       function imgReady(img) {
@@ -2108,6 +2187,11 @@
         shrineTitle: document.getElementById('shrineTitle'),
         shrineDesc: document.getElementById('shrineDesc'),
         shrineChoices: document.getElementById('shrineChoices'),
+        chestLootScreen: document.getElementById('chestLootScreen'),
+        chestLootTitle: document.getElementById('chestLootTitle'),
+        chestLootSub: document.getElementById('chestLootSub'),
+        chestLootCard: document.getElementById('chestLootCard'),
+        closeChestLootBtn: document.getElementById('closeChestLootBtn'),
         merchantScreen: document.getElementById('merchantScreen'),
         merchantChoices: document.getElementById('merchantChoices'),
         shopGoldDisplay: document.getElementById('shopGoldDisplay'),
@@ -2320,26 +2404,22 @@
         ui.bankCrystals.textContent = save.crystals;
         portraitCanvases = [];
 
-        // Biomes (with unlock & 3-stage progress badge)
+        // Biomes (Sequential unlock: Previous map 3/3 OR Map Quest!)
+        if (!isBiomeUnlocked(save.selectedBiome)) save.selectedBiome = 'forest';
         ui.biomeBar.innerHTML = '';
         for (const b of Object.values(BIOMES)) {
-          const owned = !b.cost || save.unlockedBiomes.includes(b.id);
+          const owned = isBiomeUnlocked(b.id);
           const cleared = save.mapProgress[b.id] || 0;
+          const rule = BIOME_UNLOCKS[b.id];
           const btn = document.createElement('button');
           btn.className = `biome-btn ${save.selectedBiome === b.id ? 'active' : ''} ${!owned ? 'locked' : ''}`;
           const meta = owned
             ? (cleared >= STAGE_COUNT ? `<span class="biome-meta">★ ${STAGE_COUNT}/${STAGE_COUNT} TAMAM</span>` : (cleared > 0 ? `<span class="biome-meta">Aşama ${cleared}/${STAGE_COUNT}</span>` : `<span class="biome-meta" style="color:#94a3b8">3 Aşama</span>`))
-            : `<span class="biome-meta lock">🔒 ${b.cost} Kristal</span>`;
+            : `<span class="biome-meta lock">🔒 ${rule ? rule.questLabel(save.stats) : 'Kilitli'}</span>`;
           btn.innerHTML = `<span class="biome-swatch" style="background:${b.swatch}"></span><span>${b.name}</span>${meta}`;
           btn.onclick = () => {
             if (!owned) {
-              if (save.crystals < b.cost) { showToast(`${b.name} için ${b.cost} Kristal gerekiyor!`); return; }
-              save.crystals -= b.cost;
-              save.unlockedBiomes.push(b.id);
-              save.selectedBiome = b.id;
-              persistSave(); Sound.init(); Sound.play('buy');
-              showToast(`${b.name} haritası açıldı!`);
-              renderMainMenu();
+              showToast(`${b.name} için: ${rule ? rule.questLabel(save.stats) : 'Önceki haritayı bitir!'}`);
               return;
             }
             save.selectedBiome = b.id; persistSave(); renderMainMenu();
@@ -2581,15 +2661,16 @@
           merchant: null, nextMerchantTime: 30,
           magnets: [], nextMagnetTime: 55,
           shrines: [], nextShrineTime: 65,
+          chests: [], chestsOpened: 0, nextChestTime: 55,
           camX: 0, camY: 0, dustTimer: 0,
           player: { x: 0, y: 0, facingX: 1, facingY: 0, r: 15, hp: 100, maxHp: 100, xp: 0, xpToNext: 22, level: 1, invuln: 0, hitFlash: 0, walkPhase: 0 },
           stats: {
             moveSpeed: 185, attackSpeed: 1.0, damageMult: 1.0, critChance: 0.08, critMult: 1.8,
             areaMult: 1.0, pickupRange: 80, armor: 0, lifesteal: 0, regen: 0.4, dodge: 0,
-            goldMult: 1.0, xpMult: 1.0, crystalLuck: 1.0, knockbackMult: 1.0, bonusProj: 0,
+            goldMult: 1.0, xpMult: 1.0, crystalLuck: 1.0, luck: 0, knockbackMult: 1.0, bonusProj: 0,
             executeChance: 0, revives: 0, frostAura: false
           },
-          weapons: [{ id: charDef.startWeapon, level: 1, cd: 0 }],
+          weapons: [{ id: charDef.startWeapon, level: 1, cd: 0, dmgBonus: 0 }],
           books: [],
           axeAngle: 0,
           itemsCollected: [],
@@ -2599,7 +2680,32 @@
         };
         charDef.apply(state.stats, state.player);
         for (let i = 0; i < 4; i++) spawnShrineInState(state, 360 + i * 240, 520 + i * 240);
+        for (let i = 0; i < 5; i++) spawnChestInState(state, 300 + i * 210, 480 + i * 220);
         return state;
+      }
+
+      function getNextChestCost(st) {
+        return Math.round((25 + st.chestsOpened * 14) * (1 + (st.stage - 1) * 0.45));
+      }
+
+      function spawnChestInState(st, minD = 320, maxD = 920) {
+        const p = st.player;
+        for (let tries = 0; tries < 14; tries++) {
+          const ang = Math.random() * Math.PI * 2;
+          const dist = minD + Math.random() * (maxD - minD);
+          const x = p.x + Math.cos(ang) * dist, y = p.y + Math.sin(ang) * dist;
+          if (Math.hypot(x - st.ritual.x, y - st.ritual.y) < 190) continue;
+          let tooClose = false;
+          for (const c of st.chests) if (Math.hypot(x - c.x, y - c.y) < 240) { tooClose = true; break; }
+          if (!tooClose) {
+            for (const sh of st.shrines) if (Math.hypot(x - sh.x, y - sh.y) < 160) { tooClose = true; break; }
+          }
+          if (!tooClose) {
+            st.chests.push({ x, y, r: 64, progress: 0, opened: false, cost: getNextChestCost(st), pulse: Math.random() * 6 });
+            return true;
+          }
+        }
+        return false;
       }
 
       function spawnShrineInState(st, minD = 420, maxD = 980) {
@@ -2645,6 +2751,8 @@
         game.nextMagnetTime = 55;
         game.shrines = [];
         game.nextShrineTime = 65;
+        game.chests = [];
+        game.nextChestTime = 55;
         game.enemies = [];
         game.enemyProjectiles = [];
         game.meteors = [];
@@ -2659,6 +2767,7 @@
         const ritAng = Math.random() * Math.PI * 2;
         game.ritual = { x: p.x + Math.cos(ritAng) * 460, y: p.y + Math.sin(ritAng) * 460, r: 74, progress: 0, triggered: false };
         for (let i = 0; i < 4; i++) spawnShrineInState(game, 380 + i * 230, 540 + i * 230);
+        for (let i = 0; i < 5; i++) spawnChestInState(game, 300 + i * 210, 480 + i * 220);
 
         ui.stageClearBanner.classList.remove('show');
         ui.swarmOverlay.classList.remove('active');
@@ -2711,6 +2820,8 @@
           const idx = e.code === 'Digit1' ? 0 : e.code === 'Digit2' ? 1 : e.code === 'Digit3' ? 2 : -1;
           if (idx >= 0) { const btn = ui.merchantChoices.children[idx]; if (btn) btn.click(); }
           else if (e.code === 'KeyR' && !ui.rerollBtn.disabled) ui.rerollBtn.click();
+        } else if (game.state === 'chest') {
+          if (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape') { e.preventDefault(); ui.closeChestLootBtn.click(); }
         } else if (game.state === 'paused' && !ui.settingsScreen.classList.contains('active') && (e.code === 'Space' || e.code === 'Enter')) {
           e.preventDefault(); closePause();
         }
@@ -2852,6 +2963,9 @@
       function onEnemyKilled(enemy) {
         game.kills++;
         save.stats.totalKills++;
+        if (enemy.key) {
+          save.stats.killsByType[enemy.key] = (save.stats.killsByType[enemy.key] || 0) + 1;
+        }
         if (game.kills > save.stats.bestKills) save.stats.bestKills = game.kills;
         spawnParticles(enemy.x, enemy.y, enemy.accent || enemy.color, (enemy.isBoss || enemy.isMiniBoss) ? 36 : 8, (enemy.isBoss || enemy.isMiniBoss) ? 230 : 120);
 
@@ -3079,14 +3193,22 @@
       function spawnBoss(early = false) {
         if (game.bossSpawned || game.stageCleared) return;
         game.bossSpawned = true; game.ritual.triggered = true;
-        const rx = game.ritual.x, ry = game.ritual.y;
-        game.effects.push({ type: 'ring', x: rx, y: ry, r: 0, maxR: 500, color: '#dc2626', life: 0.65, maxLife: 0.65 });
+        const p = game.player;
+        // Boss oyuncunun uzerine dogmasin — gorus alani icinde guvenli mesafede (245px) dogsun!
+        const zoom = getCamZoom();
+        const maxSafeD = Math.min(260, Math.min(W / zoom, H / zoom) * 0.34);
+        const spawnDist = Math.max(195, maxSafeD);
+        const spawnAng = Math.atan2(p.facingY || 0, p.facingX || 1) + (Math.random() - 0.5) * 1.1;
+        const bx = p.x + Math.cos(spawnAng) * spawnDist;
+        const by = p.y + Math.sin(spawnAng) * spawnDist;
+
+        game.effects.push({ type: 'ring', x: bx, y: by, r: 0, maxR: 320, color: '#dc2626', life: 0.75, maxLife: 0.75 });
         // Boss dogunca diger dusmanlar yok olmasin — sadece boss merkezinden hafifce itilsinler!
         for (const e of game.enemies) {
-          const dx = e.x - rx, dy = e.y - ry, d = Math.hypot(dx, dy);
+          const dx = e.x - bx, dy = e.y - by, d = Math.hypot(dx, dy);
           if (d < 150) {
             const a = d > 0.1 ? Math.atan2(dy, dx) : Math.random() * Math.PI * 2;
-            e.x = rx + Math.cos(a) * 160; e.y = ry + Math.sin(a) * 160;
+            e.x = bx + Math.cos(a) * 160; e.y = by + Math.sin(a) * 160;
           }
         }
 
@@ -3099,10 +3221,11 @@
         const baseDmg = Math.round(36 * pwr * game.diff.dmg);
 
         const boss = {
-          name: bossName, x: rx, y: ry, r: 48 + Math.min(8, (game.stage - 1) * 4),
+          name: bossName, x: bx, y: by, r: 48 + Math.min(8, (game.stage - 1) * 4),
           hp: baseHp, maxHp: baseHp, armor: 4 * game.stage,
           speed: 96 * (1 + (game.stage - 1) * 0.09),
           dmg: baseDmg, color: '#1c1917', accent: bossAccent, hitFlash: 0, isBoss: true, isMiniBoss: false,
+          spawnIntro: 1.25, // Dogarken hasar vermez ve saldirmaz!
           enraged: false, secondRingTimer: 0, summonCd: 11,
           attackTimer: 1.6, state: 'chase', stateTimer: 0, dashVx: 0, dashVy: 0, dashAngle: 0, slamR: 170 + (game.stage - 1) * 14
         };
@@ -3129,10 +3252,11 @@
         const p = game.player, s = game.stats;
         for (const w of game.weapons) {
           const def = WEAPONS_DEF[w.id];
+          const wDmgMult = 1 + (w.dmgBonus || 0);
           if (w.id === 'axe') {
             const count = 1 + w.level + s.bonusProj;
             game.axeAngle += (2.5 + w.level * 0.35) * s.attackSpeed * dt;
-            const orbitR = def.area * s.areaMult, dmg = def.dmg * (1 + (w.level - 1) * 0.22);
+            const orbitR = def.area * s.areaMult, dmg = def.dmg * (1 + (w.level - 1) * 0.16) * wDmgMult;
             for (let i = 0; i < count; i++) {
               const a = game.axeAngle + (Math.PI * 2 / count) * i;
               const bx = p.x + Math.cos(a) * orbitR, by = p.y + Math.sin(a) * orbitR;
@@ -3154,7 +3278,7 @@
           if (w.id === 'dagger') {
             const ts = findNearest(w.level + s.bonusProj, 480);
             if (!ts.length) { w.cd = 0.15; continue; }
-            const dmg = def.dmg * (1 + (w.level - 1) * 0.22);
+            const dmg = def.dmg * (1 + (w.level - 1) * 0.16) * wDmgMult;
             for (const t of ts) {
               const ang = Math.atan2(t.y - p.y, t.x - p.x);
               game.projectiles.push({ kind: 'dagger', x: p.x, y: p.y, vx: Math.cos(ang) * 500, vy: Math.sin(ang) * 500, ang, r: 6 * s.areaMult, dmg, life: 1.3 });
@@ -3164,10 +3288,10 @@
             if (!ts.length) { w.cd = 0.2; continue; }
             for (const t of ts) {
               const ang = Math.atan2(t.y - p.y, t.x - p.x);
-              game.projectiles.push({ kind: 'fireball', x: p.x, y: p.y, vx: Math.cos(ang) * 330, vy: Math.sin(ang) * 330, r: 10, blastR: def.area * (1 + (w.level - 1) * 0.14) * s.areaMult, dmg: def.dmg * (1 + (w.level - 1) * 0.28), life: 2.0 });
+              game.projectiles.push({ kind: 'fireball', x: p.x, y: p.y, vx: Math.cos(ang) * 330, vy: Math.sin(ang) * 330, r: 10, blastR: def.area * (1 + (w.level - 1) * 0.12) * s.areaMult, dmg: def.dmg * (1 + (w.level - 1) * 0.20) * wDmgMult, life: 2.0 });
             }
           } else if (w.id === 'scythe') {
-            const area = def.area * (1 + (w.level - 1) * 0.15) * s.areaMult, dmg = def.dmg * (1 + (w.level - 1) * 0.30);
+            const area = def.area * (1 + (w.level - 1) * 0.13) * s.areaMult, dmg = def.dmg * (1 + (w.level - 1) * 0.22) * wDmgMult;
             const t = findNearest(1, area + 80)[0];
             const ang = t ? Math.atan2(t.y - p.y, t.x - p.x) : Math.atan2(p.facingY, p.facingX);
             game.effects.push({ type: 'slash', x: p.x, y: p.y, angle: ang, r: area, color: '#a855f7', life: 0.26, maxLife: 0.26 });
@@ -3178,7 +3302,7 @@
               if (diff <= 1.18) damageEnemy(e, dmg, Math.cos(Math.atan2(dy, dx)) * 18, Math.sin(Math.atan2(dy, dx)) * 18);
             });
           } else if (w.id === 'whip') {
-            const len = def.area * (1 + (w.level - 1) * 0.16) * s.areaMult, dmg = def.dmg * (1 + (w.level - 1) * 0.26);
+            const len = def.area * (1 + (w.level - 1) * 0.14) * s.areaMult, dmg = def.dmg * (1 + (w.level - 1) * 0.20) * wDmgMult;
             const dir = p.facingX >= 0 ? 1 : -1;
             const dirs = w.level >= 3 ? [dir, -dir] : [dir];
             for (const d of dirs) {
@@ -3191,7 +3315,7 @@
           } else if (w.id === 'hammer') {
             const ts = findNearest(w.level + s.bonusProj, 420);
             if (!ts.length) { w.cd = 0.2; continue; }
-            const area = def.area * (1 + (w.level - 1) * 0.12) * s.areaMult, dmg = def.dmg * (1 + (w.level - 1) * 0.25);
+            const area = def.area * (1 + (w.level - 1) * 0.11) * s.areaMult, dmg = def.dmg * (1 + (w.level - 1) * 0.19) * wDmgMult;
             for (const t of ts) {
               game.effects.push({ type: 'ring', x: t.x, y: t.y, r: 0, maxR: area, color: '#eab308', life: 0.3, maxLife: 0.3 });
               spawnParticles(t.x, t.y, '#fde047', 8, 145);
@@ -3200,7 +3324,7 @@
           } else if (w.id === 'lightning') {
             let curr = findNearest(1, 440)[0];
             if (!curr) { w.cd = 0.2; continue; }
-            const dmg = def.dmg * (1 + (w.level - 1) * 0.24), hit = new Set([curr]);
+            const dmg = def.dmg * (1 + (w.level - 1) * 0.18) * wDmgMult, hit = new Set([curr]);
             const pts = [{ x: p.x, y: p.y }, { x: curr.x, y: curr.y }];
             damageEnemy(curr, dmg);
             const jumpR = def.area * s.areaMult;
@@ -3217,7 +3341,7 @@
             }
             game.effects.push({ type: 'chain', pts, life: 0.24, maxLife: 0.24 });
           } else if (w.id === 'frost') {
-            const area = def.area * (1 + (w.level - 1) * 0.16) * s.areaMult, dmg = def.dmg * (1 + (w.level - 1) * 0.24);
+            const area = def.area * (1 + (w.level - 1) * 0.14) * s.areaMult, dmg = def.dmg * (1 + (w.level - 1) * 0.18) * wDmgMult;
             game.effects.push({ type: 'ring', x: p.x, y: p.y, r: 0, maxR: area, color: '#38bdf8', life: 0.35, maxLife: 0.35 });
             queryEnemies(p.x, p.y, area, (e) => {
               damageEnemy(e, dmg);
@@ -3226,7 +3350,7 @@
           } else if (w.id === 'bone') {
             const ts = findNearest(1 + Math.floor(w.level / 3) + s.bonusProj, 500);
             if (!ts.length) { w.cd = 0.18; continue; }
-            const dmg = def.dmg * (1 + (w.level - 1) * 0.24);
+            const dmg = def.dmg * (1 + (w.level - 1) * 0.18) * wDmgMult;
             for (const t of ts) {
               const ang = Math.atan2(t.y - p.y, t.x - p.x);
               game.projectiles.push({ kind: 'bone', x: p.x, y: p.y, vx: Math.cos(ang) * 440, vy: Math.sin(ang) * 440, ang, r: 8 * s.areaMult, dmg, pierce: 1 + w.level, hitSet: new Set(), life: 1.5 });
@@ -3237,7 +3361,7 @@
             const baseAng = Math.atan2(t.y - p.y, t.x - p.x);
             const count = 2 + w.level + s.bonusProj;
             const spread = 0.13;
-            const dmg = def.dmg * (1 + (w.level - 1) * 0.20);
+            const dmg = def.dmg * (1 + (w.level - 1) * 0.16) * wDmgMult;
             for (let i = 0; i < count; i++) {
               const ang = baseAng + (i - (count - 1) / 2) * spread;
               game.projectiles.push({ kind: 'arrow', x: p.x, y: p.y, vx: Math.cos(ang) * 560, vy: Math.sin(ang) * 560, ang, r: 5 * s.areaMult, dmg, life: 1.15 });
@@ -3245,14 +3369,14 @@
           } else if (w.id === 'meteor') {
             const ts = findNearest(Math.min(12, w.level + s.bonusProj), 480);
             if (!ts.length) { w.cd = 0.25; continue; }
-            const area = def.area * (1 + (w.level - 1) * 0.12) * s.areaMult;
-            const dmg = def.dmg * (1 + (w.level - 1) * 0.26);
+            const area = def.area * (1 + (w.level - 1) * 0.11) * s.areaMult;
+            const dmg = def.dmg * (1 + (w.level - 1) * 0.20) * wDmgMult;
             for (const t of ts) {
               game.meteors.push({ x: t.x + (Math.random() - 0.5) * 28, y: t.y + (Math.random() - 0.5) * 28, r: area, dmg, timer: 0.65, maxTimer: 0.65 });
             }
           } else if (w.id === 'aura') {
-            const area = def.area * (1 + (w.level - 1) * 0.12) * s.areaMult;
-            const dmg = def.dmg * (1 + (w.level - 1) * 0.22);
+            const area = def.area * (1 + (w.level - 1) * 0.11) * s.areaMult;
+            const dmg = def.dmg * (1 + (w.level - 1) * 0.17) * wDmgMult;
             queryEnemies(p.x, p.y, area, (e) => {
               damageEnemy(e, dmg);
               if (!e.isBoss) e.slowTimer = Math.max(e.slowTimer || 0, 0.28);
@@ -3274,10 +3398,15 @@
         for (const w of game.weapons) {
           if (w.level < 5) {
             const d = WEAPONS_DEF[w.id];
+            const rar = rollRarity();
+            const bonusPct = Math.round(10 * rar.wpnMult); // Sıradan +10%, Nadir +14%, Destansı +18%, Efsanevi +24% ekstra hasar!
             pool.push({
-              name: d.name, svg: d.svg, cls: '', badge: `SİLAH SV.${w.level + 1}`, bCls: 'badge-weapon', desc: d.up(w.level + 1),
+              name: d.name, svg: d.svg, cls: rar.cls,
+              badge: `${rar.name.toUpperCase()} • SV.${w.level + 1}`, bCls: rar.badge,
+              desc: `${d.up(w.level + 1)} (+%${bonusPct} ${rar.name} Hasar Bonusu)`,
               select: () => {
                 w.level++;
+                w.dmgBonus = (w.dmgBonus || 0) + bonusPct / 100;
                 if (w.level > save.stats.maxWeaponLvl) { save.stats.maxWeaponLvl = w.level; checkAchievements(); }
               }
             });
@@ -3287,7 +3416,14 @@
           for (const wId of save.unlockedWeapons) {
             if (!game.weapons.some(w => w.id === wId)) {
               const d = WEAPONS_DEF[wId];
-              pool.push({ name: d.name, svg: d.svg, cls: '', badge: 'YENİ SİLAH', bCls: 'badge-new', desc: d.desc, select: () => { game.weapons.push({ id: wId, level: 1, cd: 0 }); } });
+              const rar = rollRarity();
+              const startBonus = rar.id === 'common' ? 0 : Math.round(8 * rar.wpnMult);
+              pool.push({
+                name: d.name, svg: d.svg, cls: rar.cls,
+                badge: `YENİ • ${rar.name.toUpperCase()}`, bCls: rar.badge,
+                desc: startBonus > 0 ? `${d.desc} (+%${startBonus} Başlangıç Hasarı)` : d.desc,
+                select: () => { game.weapons.push({ id: wId, level: 1, cd: 0, dmgBonus: startBonus / 100 }); }
+              });
             }
           }
         }
@@ -3364,6 +3500,50 @@
         ui.shrineScreen.classList.add('active');
       }
 
+      function openChestLootModal(chest) {
+        game.state = 'chest'; joy.active = false;
+        Sound.play('buy'); Sound.play('levelup'); Haptic.pulse('medium');
+        // Her sandık açılışında +%4.5 ŞANS kazan!
+        game.stats.luck += 0.045;
+        game.chestsOpened++;
+        save.stats.chestsOpened++;
+        // Kalan açılmamış sandıkların ücretlerini güncel sıraya göre ayarla
+        const nextC = getNextChestCost(game);
+        for (const c of game.chests) if (!c.opened) c.cost = nextC;
+
+        // Şansa bağlı nadirlikte ÜCRETSİZ satıcı eşyası çıkar!
+        const rar = rollRarity();
+        let cands = MERCHANT_RELICS.filter(it => it.rarity === rar.id);
+        if (!cands.length) cands = MERCHANT_RELICS;
+        const item = cands[Math.floor(Math.random() * cands.length)];
+        item.apply(game.stats, game.player);
+        game.itemsCollected.push(`${item.name} (${rar.name})`);
+        if (item.rarity === 'legendary') save.stats.legendaryBought++;
+        checkAchievements();
+
+        const chInfo = BIOME_CHESTS[game.biome.id] || BIOME_CHESTS.forest;
+        ui.chestLootTitle.textContent = `${chInfo.name.toUpperCase()} AÇILDI!`;
+        ui.chestLootSub.textContent = `+%4.5 Şans kazandın! (Toplam Şans: +%${(game.stats.luck * 100).toFixed(1)})`;
+        ui.chestLootCard.innerHTML = `
+          <div class="choice-card ${rar.cls}" style="cursor:default;">
+            <div class="choice-icon">${item.svg || SVG.relic(item.col)}</div>
+            <div class="choice-body">
+              <div class="choice-top">
+                <span class="choice-name">${item.name}</span>
+                <span class="choice-badge ${rar.badge}">${rar.name.toUpperCase()} • ÜCRETSİZ</span>
+              </div>
+              <div class="choice-desc">${item.desc}</div>
+            </div>
+          </div>
+        `;
+        ui.chestLootScreen.classList.add('active');
+      }
+
+      ui.closeChestLootBtn.onclick = () => {
+        ui.chestLootScreen.classList.remove('active');
+        if (game && game.state === 'chest') game.state = 'playing';
+      };
+
       function renderMerchant() {
         const m = game.merchant; if (!m) return;
         ui.shopGoldDisplay.textContent = game.gold;
@@ -3436,7 +3616,7 @@
           <div class="stat-box"><div class="stat-label">Saldırı Hızı</div><div class="stat-val">+${Math.round((s.attackSpeed - 1) * 100)}%</div></div>
           <div class="stat-box"><div class="stat-label">Hasar</div><div class="stat-val">${Math.round(s.damageMult * 100)}%</div></div>
           <div class="stat-box"><div class="stat-label">Kritik / İnfaz</div><div class="stat-val">${Math.round(s.critChance * 100)}% / %${Math.round(s.executeChance * 100)}</div></div>
-          <div class="stat-box"><div class="stat-label">Zırh / Kaçınma</div><div class="stat-val">${s.armor} / %${Math.round(Math.min(0.65, s.dodge) * 100)}</div></div>
+          <div class="stat-box"><div class="stat-label">Zırh / Şans</div><div class="stat-val">${s.armor} / +%${(s.luck * 100).toFixed(1)}</div></div>
         `;
         ui.pauseItemsList.innerHTML = game.itemsCollected.length
           ? game.itemsCollected.map(n => `<span class="item-chip">${n}</span>`).join('')
@@ -3480,6 +3660,7 @@
         game = null; ui.hud.style.display = 'none';
         ui.endScreen.classList.remove('active'); ui.pauseScreen.classList.remove('active');
         ui.shrineScreen.classList.remove('active');
+        ui.chestLootScreen.classList.remove('active');
         ui.swarmOverlay.classList.remove('active');
         ui.stageClearBanner.classList.remove('show');
         ui.miniBossBarUnit.style.display = 'none'; ui.finalBossBarUnit.style.display = 'none';
@@ -3577,6 +3758,11 @@
             showToast(`Haritada ${shInfo.name} belirdi!`);
           }
         }
+        if (!game.stageCleared && game.stageElapsed >= game.nextChestTime) {
+          game.nextChestTime = game.stageElapsed + 55;
+          const openable = game.chests.filter(c => !c.opened).length;
+          if (openable < 6) spawnChestInState(game, 380, 920);
+        }
 
         // Player Movement & Smooth Camera + Footstep Dust
         const p = game.player;
@@ -3664,14 +3850,37 @@
           }
         }
 
-        // ESCALATING SPAWN RATE EVERY PASSING MINUTE (+ 80% REDUCED DURING BOSS FIGHT!)
+        // Fixed Biome Gold Chests (stand 2s + pay Gold -> Free Relic + 4.5% Luck!)
+        for (let i = 0; i < game.chests.length; i++) {
+          const ch = game.chests[i];
+          ch.pulse += dt * 2.5;
+          if (ch.opened) continue;
+          const cd = Math.hypot(p.x - ch.x, p.y - ch.y);
+          if (cd <= ch.r && game.gold >= ch.cost) {
+            ch.progress += dt;
+            if (Math.random() < 0.35) spawnParticles(ch.x + (Math.random() - 0.5) * 24, ch.y - 8, '#facc15', 1, 55);
+            if (ch.progress >= 2.0) {
+              game.gold -= ch.cost;
+              ch.opened = true; ch.progress = 2.0;
+              game.effects.push({ type: 'ring', x: ch.x, y: ch.y, r: 0, maxR: 110, color: '#facc15', life: 0.42, maxLife: 0.42 });
+              spawnParticles(ch.x, ch.y - 8, '#fde047', 22, 160);
+              openChestLootModal(ch);
+              return;
+            }
+          } else if (ch.progress > 0) {
+            ch.progress = Math.max(0, ch.progress - dt * 1.6);
+          }
+        }
+
+        // ESCALATING SPAWN RATE EVERY MINUTE + 12% FASTER EACH STAGE (+ 80% REDUCED DURING BOSS)
         if (!game.stageCleared) {
           const mins = (game.mode === 'endless' ? game.elapsed : game.stageElapsed) / 60;
           const isSw = !game.bossSpawned && game.swarmTimer > 0;
-          const baseInterval = Math.max(0.15, 0.94 * Math.pow(0.75, mins)) / game.diff.spawn;
+          const stageSpawnMult = Math.pow(1.12, game.stage - 1); // Her aşamada +%12 daha hızlı doğuş!
+          const baseInterval = Math.max(0.13, 0.94 * Math.pow(0.75, mins)) / (game.diff.spawn * stageSpawnMult);
           // Boss savasinda dusmanlar yok olmaz, %80 azaltilmis (%20 hizda) dogmaya devam eder!
           const rate = game.bossSpawned ? (baseInterval * 5.0) : (baseInterval * (isSw ? 0.42 : 1));
-          const baseCap = Math.min(220, Math.round((72 + mins * 24) * (isSw ? 1.4 : 1)));
+          const baseCap = Math.min(240, Math.round((72 + mins * 24) * stageSpawnMult * (isSw ? 1.35 : 1)));
           const cap = game.bossSpawned ? Math.max(18, Math.round(baseCap * 0.25)) : baseCap;
           game.spawnTimer -= dt;
           if (game.spawnTimer <= 0 && game.enemies.length < cap) {
@@ -3735,8 +3944,13 @@
           if (game.stats.frostAura && dist < 130 && !e.isBoss) e.slowTimer = Math.max(e.slowTimer, 0.3);
           const spd = e.slowTimer > 0 ? e.speed * 0.45 : e.speed;
 
-          if (e.isBoss) updateBossAI(e, dx, dy, dist, dt);
-          else if (e.isMiniBoss) updateMiniBossAI(e, dx, dy, dist, dt);
+          if (e.isBoss) {
+            if (e.spawnIntro > 0) {
+              e.spawnIntro -= dt;
+              continue; // Dogarken hareket etmez, saldirmaz ve temas hasari vermez!
+            }
+            updateBossAI(e, dx, dy, dist, dt);
+          } else if (e.isMiniBoss) updateMiniBossAI(e, dx, dy, dist, dt);
           else {
             if (e.ranged && dist < 275) {
               e.shootCd -= dt;
@@ -3996,6 +4210,13 @@
         ctx.save(); ctx.translate(e.x, e.y + bob);
 
         if (e.isBoss || e.isMiniBoss) {
+          if (e.spawnIntro > 0) {
+            // Crimson summoning pillar while boss materializes safely
+            const introP = 1 - e.spawnIntro / 1.25;
+            ctx.fillStyle = `rgba(220, 38, 38, ${0.45 * (1 - introP * 0.5)})`;
+            ctx.fillRect(-e.r * 0.9, -280, e.r * 1.8, 290);
+            ctx.globalAlpha = Math.max(0.25, introP);
+          }
           ctx.strokeStyle = e.isBoss ? (e.accent || 'rgba(220,38,38,0.75)') : 'rgba(249,115,22,0.7)'; ctx.lineWidth = 2.6;
           ctx.beginPath(); ctx.arc(0, 12, e.r + 14, 0, Math.PI * 2); ctx.stroke();
           const bSp = ART.sprites.boss_darklord;
@@ -4144,6 +4365,51 @@
         ctx.restore();
       }
 
+      function drawBiomeChest(ch, nowSec) {
+        const bid = game.biome.id;
+        const cfg = BIOME_CHESTS[bid] || BIOME_CHESTS.forest;
+        const canAfford = game.gold >= ch.cost;
+        ctx.save();
+        ctx.translate(ch.x, ch.y);
+
+        if (!ch.opened) {
+          const pulse = 0.5 + 0.5 * Math.sin(ch.pulse || nowSec * 2.5);
+          ctx.fillStyle = canAfford ? `rgba(250, 204, 21, ${0.07 + pulse * 0.05})` : 'rgba(148, 163, 184, 0.05)';
+          ctx.beginPath(); ctx.arc(0, 0, ch.r, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = canAfford ? `rgba(250, 204, 21, ${0.38 + pulse * 0.28})` : 'rgba(148, 163, 184, 0.25)';
+          ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]);
+          ctx.beginPath(); ctx.arc(0, 0, ch.r, 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Ground shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.55)';
+        ctx.beginPath(); ctx.ellipse(0, 14, 22, 8, 0, 0, Math.PI * 2); ctx.fill();
+
+        const cSp = ART.sprites[`chest_${bid}`];
+        if (imgReady(cSp)) {
+          ctx.save();
+          if (ch.opened) ctx.globalAlpha = 0.35;
+          ctx.drawImage(cSp, -26, -28, 52, 52);
+          ctx.restore();
+        }
+
+        if (!ch.opened) {
+          if (ch.progress > 0) {
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4.2;
+            ctx.beginPath(); ctx.arc(0, 0, ch.r + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, ch.progress / 2)); ctx.stroke();
+            ctx.font = '800 11px Inter, sans-serif'; ctx.fillStyle = '#fef08a'; ctx.textAlign = 'center';
+            ctx.fillText(`AÇILIYOR: ${(2 - ch.progress).toFixed(1)}s`, 0, -34);
+          } else {
+            ctx.font = '800 11px Inter, sans-serif';
+            ctx.fillStyle = canAfford ? '#facc15' : '#fda4af';
+            ctx.textAlign = 'center';
+            ctx.fillText(`🔒 ${ch.cost} ALTIN`, 0, -32);
+          }
+        }
+        ctx.restore();
+      }
+
       function drawWorldGround(b, camX, camY, vw, vh, nowSec) {
         const bid = b.id;
         const pat = ART.patterns[bid];
@@ -4220,11 +4486,16 @@
         ctx.fillStyle = heroGlow;
         ctx.beginPath(); ctx.arc(p.x, p.y, 260, 0, Math.PI * 2); ctx.fill();
 
-        // 1.5 Standing Mossy Monoliths (Kadim Yosunlu Taşlar)
+        // 1.5 Standing Biome Shrines & Fixed Gold Chests
         for (let i = 0; i < game.shrines.length; i++) {
           const sh = game.shrines[i];
           if (sh.x + sh.r < minX || sh.x - sh.r > maxX || sh.y + sh.r < minY || sh.y - sh.r > maxY) continue;
           drawMossyShrine(sh, nowSec);
+        }
+        for (let i = 0; i < game.chests.length; i++) {
+          const ch = game.chests[i];
+          if (ch.x + ch.r < minX || ch.x - ch.r > maxX || ch.y + ch.r < minY || ch.y - ch.r > maxY) continue;
+          drawBiomeChest(ch, nowSec);
         }
 
         // 2. Boss Ritual Altar / Next-Stage Portal
@@ -4524,6 +4795,7 @@
         const shCol = (BIOME_SHRINES[game.biome.id] || BIOME_SHRINES.forest).color;
         for (const mg of game.magnets) plot(mg.x, mg.y, '#38bdf8', 3.2, true);
         for (const sh of game.shrines) if (!sh.used) plot(sh.x, sh.y, shCol, 4.0, true, true);
+        for (const ch of game.chests) if (!ch.opened) plot(ch.x, ch.y, '#fbbf24', 3.2, false, false);
         if (game.merchant) plot(game.merchant.x, game.merchant.y, '#facc15', 4.2, true);
         if (!game.bossSpawned || game.stageCleared) plot(game.ritual.x, game.ritual.y, game.stageCleared ? '#e879f9' : '#a855f7', game.stageCleared ? 5.5 : 4.5, true, game.stageCleared);
 
