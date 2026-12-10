@@ -1,0 +1,69 @@
+{
+  "name": "shadow-survivors",
+  "productName": "Shadow Survivors",
+  "version": "2.2.0",
+  "description": "Shadow Survivors - Karanlik Fantezi Roguelite",
+  "author": "Shadow Survivors",
+  "main": "electron/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "serve": "node tools/serve.js",
+    "bump": "node tools/bump-version.js",
+    "build:win": "electron-builder --win nsis portable",
+    "publish:win": "electron-builder --win nsis portable --publish always",
+    "android:sync": "npx cap sync android",
+    "android:apk": "npx cap sync android && cd android && gradlew.bat assembleDebug"
+  },
+  "build": {
+    "appId": "com.shadowsurvivors.game",
+    "productName": "Shadow Survivors",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Episode013",
+        "repo": "shadow-survivors"
+      }
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "www/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Shadow Survivors",
+      "artifactName": "ShadowSurvivors-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "ShadowSurvivors-Portable-${version}.${ext}"
+    }
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.4",
+    "@fontsource/cinzel": "^5.3.1",
+    "@fontsource/inter": "^5.3.1",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/app": "^6.0.3",
+    "@capacitor/core": "^6.2.4",
+    "@capacitor/haptics": "^6.0.3",
+    "electron-updater": "^6.8.11"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "appId": "com.shadowsurvivors.game",
+  "appName": "Shadow Survivors",
+  "webDir": "www",
+  "backgroundColor": "#07090d",
+  "android": {
+    "backgroundColor": "#07090d",
+    "allowMixedContent": false
+  }
+}
