@@ -1081,12 +1081,12 @@
     </div>
   </div>
 
-  <!-- MOSSY MONOLITH SHRINE MODAL (3 STAT CHOICES) -->
+  <!-- BIOME SHRINE MODAL (3 STAT CHOICES) -->
   <div class="overlay-screen" id="shrineScreen">
     <div class="modal-card">
       <div class="modal-header">
-        <div class="modal-title" style="color:#86efac;">KADİM YOSUNLU TAŞ</div>
-        <div class="modal-desc">Taşın kadim rünleri uyandı — 3 güçlendirmeden birini seç</div>
+        <div class="modal-title" id="shrineTitle" style="color:#86efac;">KADİM YOSUNLU TAŞ</div>
+        <div class="modal-desc" id="shrineDesc">Kadim rünler uyandı — 3 güçlendirmeden birini seç</div>
       </div>
       <div class="choices-list" id="shrineChoices"></div>
     </div>
@@ -1145,7 +1145,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = '2.2.0';
+      const APP_VERSION = '2.3.0';
 
       // =========================================================================
       // 1. CRISP DARK-FANTASY SVG ICONS
@@ -1256,6 +1256,14 @@
         ruins: { names: ['KRİSTAL GÖZCÜ', 'ASTRAL YUTUCU', 'KARANLIK LORD'], accent: ['#a78bfa', '#d946ef', '#dc2626'] },
         graveyard: { names: ['MEZAR BEKÇİSİ', 'KEMİK KRALİÇESİ', 'ÖLÜLER EFENDİSİ'], accent: ['#a3e635', '#e7e5e4', '#84cc16'] },
         volcano: { names: ['MAGMA DEVİ', 'KÜL EJDERİ', 'CEHENNEM HÜKÜMDARI'], accent: ['#fb923c', '#f97316', '#ef4444'] }
+      };
+
+      const BIOME_SHRINES = {
+        forest:    { name: 'Kadim Yosunlu Taş',      short: 'YOSUNLU TAŞ',   color: '#4ade80', glow: 'rgba(34, 197, 94, 0.14)',   desc: 'Ormanın yosunlu rünleri uyandı — 3 güçlendirmeden birini seç' },
+        temple:    { name: 'Altın Güneş Sunağı',     short: 'GÜNEŞ SUNAĞI',  color: '#f59e0b', glow: 'rgba(245, 158, 11, 0.16)',  desc: 'Tapınağın güneş rünleri parladı — 3 güçlendirmeden birini seç' },
+        ruins:     { name: 'Astral Kristal Pilonu',  short: 'KRİSTAL PİLON', color: '#c084fc', glow: 'rgba(192, 132, 252, 0.16)', desc: 'Astral kristaller güç yayıyor — 3 güçlendirmeden birini seç' },
+        graveyard: { name: 'Ruh Feneri Anıtı',       short: 'RUH FENERİ',    color: '#22d3ee', glow: 'rgba(34, 211, 238, 0.15)',  desc: 'Kadim ruhlar kutsama sunuyor — 3 güçlendirmeden birini seç' },
+        volcano:   { name: 'Magma Ocağı',            short: 'MAGMA OCAĞI',   color: '#f97316', glow: 'rgba(249, 115, 22, 0.17)',  desc: 'Volkanın ateşi silahlarını biliyor — 3 güçlendirmeden birini seç' }
       };
 
       const STAGE_COUNT = 3;
@@ -1527,9 +1535,282 @@
           img.src = `./assets/tiles/${id}.jpg`;
           ART.tiles[id] = img;
         }
+        buildHandcraftedSprites();
       })();
 
-      function imgReady(img) { return img && img.complete && img.naturalWidth > 0; }
+      function makeSpriteCanvas(sz, fn) {
+        const cv = document.createElement('canvas'); cv.width = sz; cv.height = sz;
+        const g = cv.getContext('2d');
+        g.save(); g.translate(sz / 2, sz / 2);
+        fn(g, sz);
+        g.restore();
+        return cv;
+      }
+
+      function buildHandcraftedSprites() {
+        // 1. İskelet Piyade (Skull, ribcage, rusted sword & cracked iron shield)
+        ART.sprites.enemy_skeleton = makeSpriteCanvas(128, (g) => {
+          g.lineJoin = 'round'; g.lineCap = 'round';
+          // Tattered dark cape
+          g.fillStyle = '#1e293b'; g.strokeStyle = '#090b0f'; g.lineWidth = 3;
+          g.beginPath(); g.moveTo(-18, -14); g.lineTo(18, -14); g.lineTo(26, 36); g.lineTo(-24, 38); g.closePath(); g.fill(); g.stroke();
+          // Ribcage & spine
+          g.fillStyle = '#cbd5e1'; g.strokeStyle = '#0f172a'; g.lineWidth = 2.5;
+          g.beginPath(); g.roundRect(-12, -10, 24, 28, 6); g.fill(); g.stroke();
+          g.strokeStyle = '#334155'; g.lineWidth = 2.2;
+          for (let y = -4; y <= 10; y += 6) { g.beginPath(); g.moveTo(-9, y); g.lineTo(9, y); g.stroke(); }
+          // Cracked Round Shield (left)
+          const shG = g.createRadialGradient(-24, 6, 3, -24, 6, 18);
+          shG.addColorStop(0, '#64748b'); shG.addColorStop(1, '#1e293b');
+          g.fillStyle = shG; g.strokeStyle = '#090b0f'; g.lineWidth = 3;
+          g.beginPath(); g.ellipse(-24, 6, 14, 19, 0.15, 0, Math.PI * 2); g.fill(); g.stroke();
+          g.strokeStyle = '#94a3b8'; g.lineWidth = 2;
+          g.beginPath(); g.arc(-24, 6, 6, 0, Math.PI * 2); g.stroke();
+          // Rusted Sword (right)
+          g.fillStyle = '#94a3b8'; g.strokeStyle = '#090b0f'; g.lineWidth = 2.6;
+          g.beginPath(); g.moveTo(22, 16); g.lineTo(36, -26); g.lineTo(42, -22); g.lineTo(28, 18); g.closePath(); g.fill(); g.stroke();
+          g.fillStyle = '#78350f'; g.fillRect(18, 12, 14, 5);
+          // Skull head
+          const skG = g.createRadialGradient(-3, -26, 3, 0, -24, 18);
+          skG.addColorStop(0, '#f8fafc'); skG.addColorStop(1, '#94a3b8');
+          g.fillStyle = skG; g.strokeStyle = '#090b0f'; g.lineWidth = 3;
+          g.beginPath(); g.arc(0, -24, 15, 0, Math.PI * 2); g.fill(); g.stroke();
+          g.fillStyle = '#cbd5e1'; g.beginPath(); g.roundRect(-9, -14, 18, 9, 3); g.fill(); g.stroke();
+          // Glowing red eyes
+          g.fillStyle = '#ef4444';
+          g.beginPath(); g.arc(-5, -24, 3.2, 0, Math.PI * 2); g.arc(5, -24, 3.2, 0, Math.PI * 2); g.fill();
+        });
+
+        // 2. Yosunlu Golem (Massive mossy stone boulders with glowing emerald rune cracks)
+        ART.sprites.enemy_golem = makeSpriteCanvas(128, (g) => {
+          g.lineJoin = 'round';
+          // Heavy stone fists
+          g.fillStyle = '#334155'; g.strokeStyle = '#090b0f'; g.lineWidth = 3.5;
+          g.beginPath(); g.roundRect(-48, -6, 22, 34, 8); g.fill(); g.stroke();
+          g.beginPath(); g.roundRect(26, -6, 22, 34, 8); g.fill(); g.stroke();
+          // Stone torso
+          const bG = g.createLinearGradient(-26, -34, 26, 36);
+          bG.addColorStop(0, '#64748b'); bG.addColorStop(0.5, '#3f4f44'); bG.addColorStop(1, '#1e2923');
+          g.fillStyle = bG;
+          g.beginPath(); g.moveTo(-24, -30); g.lineTo(0, -40); g.lineTo(26, -28); g.lineTo(30, 18); g.lineTo(14, 38); g.lineTo(-16, 38); g.lineTo(-30, 16); g.closePath(); g.fill(); g.stroke();
+          // Lush moss shoulders & crown
+          g.fillStyle = '#3f6212';
+          g.beginPath(); g.ellipse(-18, -26, 15, 9, -0.3, 0, Math.PI * 2); g.ellipse(18, -25, 14, 9, 0.3, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#65a30d';
+          g.beginPath(); g.ellipse(-16, -29, 8, 4, -0.2, 0, Math.PI * 2); g.ellipse(16, -28, 7, 4, 0.2, 0, Math.PI * 2); g.fill();
+          // Glowing green rune cracks & eyes
+          g.strokeStyle = '#84cc16'; g.lineWidth = 2.6;
+          g.beginPath(); g.moveTo(0, -14); g.lineTo(-8, 2); g.lineTo(2, 16); g.moveTo(-8, 2); g.lineTo(10, 6); g.stroke();
+          g.fillStyle = '#a3e635';
+          g.fillRect(-11, -24, 7, 5); g.fillRect(4, -24, 7, 5);
+        });
+
+        // 3. Kan Yarasası (Spread crimson-black leathery wings, fanged head)
+        ART.sprites.enemy_bat = makeSpriteCanvas(128, (g) => {
+          g.lineJoin = 'round';
+          const wG = g.createLinearGradient(-56, -20, 56, 20);
+          wG.addColorStop(0, '#450a0a'); wG.addColorStop(0.5, '#991b1b'); wG.addColorStop(1, '#450a0a');
+          g.fillStyle = wG; g.strokeStyle = '#090b0f'; g.lineWidth = 3;
+          // Left & right bat wings
+          g.beginPath();
+          g.moveTo(-8, -6); g.quadraticCurveTo(-34, -36, -56, -12); g.quadraticCurveTo(-40, 2, -46, 20);
+          g.quadraticCurveTo(-28, 12, -26, 24); g.quadraticCurveTo(-14, 12, -8, 14);
+          g.lineTo(8, 14); g.quadraticCurveTo(14, 12, 26, 24); g.quadraticCurveTo(28, 12, 46, 20);
+          g.quadraticCurveTo(40, 2, 56, -12); g.quadraticCurveTo(34, -36, 8, -6); g.closePath();
+          g.fill(); g.stroke();
+          // Furry body & pointed ears
+          g.fillStyle = '#271216';
+          g.beginPath(); g.ellipse(0, 2, 15, 19, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+          g.beginPath(); g.moveTo(-11, -12); g.lineTo(-16, -30); g.lineTo(-3, -17); g.moveTo(11, -12); g.lineTo(16, -30); g.lineTo(3, -17); g.fill(); g.stroke();
+          // Glowing crimson eyes & fangs
+          g.fillStyle = '#ef4444'; g.beginPath(); g.arc(-5, -5, 3.2, 0, Math.PI * 2); g.arc(5, -5, 3.2, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#f8fafc'; g.beginPath(); g.moveTo(-4, 4); g.lineTo(-2, 10); g.lineTo(0, 4); g.lineTo(2, 10); g.lineTo(4, 4); g.fill();
+        });
+
+        // 4. Gölge Kurdu (Prowling charcoal dire wolf with cyan spectral mane & eyes)
+        ART.sprites.enemy_wolf = makeSpriteCanvas(128, (g) => {
+          g.lineJoin = 'round';
+          // Shadowy mane & body
+          const fG = g.createRadialGradient(0, -6, 6, 0, 4, 44);
+          fG.addColorStop(0, '#334155'); fG.addColorStop(1, '#0f172a');
+          g.fillStyle = fG; g.strokeStyle = '#020617'; g.lineWidth = 3.2;
+          g.beginPath();
+          g.moveTo(0, -34); g.lineTo(18, -22); g.lineTo(32, -8); g.lineTo(26, 26); g.lineTo(10, 38);
+          g.lineTo(-10, 38); g.lineTo(-26, 26); g.lineTo(-32, -8); g.lineTo(-18, -22); g.closePath();
+          g.fill(); g.stroke();
+          // Pointed wolf ears
+          g.fillStyle = '#1e293b';
+          g.beginPath(); g.moveTo(-16, -18); g.lineTo(-24, -42); g.lineTo(-4, -24); g.closePath(); g.fill(); g.stroke();
+          g.beginPath(); g.moveTo(16, -18); g.lineTo(24, -42); g.lineTo(4, -24); g.closePath(); g.fill(); g.stroke();
+          // Snout & fangs
+          g.fillStyle = '#475569';
+          g.beginPath(); g.moveTo(-11, -6); g.lineTo(11, -6); g.lineTo(6, 12); g.lineTo(-6, 12); g.closePath(); g.fill(); g.stroke();
+          g.fillStyle = '#f8fafc';
+          g.beginPath(); g.moveTo(-6, 9); g.lineTo(-4, 16); g.lineTo(-1, 10); g.moveTo(6, 9); g.lineTo(4, 16); g.lineTo(1, 10); g.fill();
+          // Cyan glowing eyes & shadow wisps
+          g.fillStyle = '#38bdf8';
+          g.beginPath(); g.ellipse(-8, -14, 4.5, 2.8, 0.3, 0, Math.PI * 2); g.ellipse(8, -14, 4.5, 2.8, -0.3, 0, Math.PI * 2); g.fill();
+        });
+
+        // 5. Taş Gargoyl (Horned stone demon with folded stone wings)
+        ART.sprites.enemy_gargoyle = makeSpriteCanvas(128, (g) => {
+          g.lineJoin = 'round';
+          // Stone wings
+          g.fillStyle = '#44403c'; g.strokeStyle = '#090b0f'; g.lineWidth = 3.2;
+          g.beginPath();
+          g.moveTo(-12, -8); g.lineTo(-50, -34); g.lineTo(-46, 12); g.lineTo(-16, 16);
+          g.moveTo(12, -8); g.lineTo(50, -34); g.lineTo(46, 12); g.lineTo(16, 16);
+          g.fill(); g.stroke();
+          // Muscular stone body
+          const sG = g.createLinearGradient(-20, -30, 20, 36);
+          sG.addColorStop(0, '#a8a29e'); sG.addColorStop(0.5, '#57534e'); sG.addColorStop(1, '#292524');
+          g.fillStyle = sG;
+          g.beginPath(); g.roundRect(-20, -18, 40, 50, 10); g.fill(); g.stroke();
+          // Horned gargoyle head
+          g.beginPath(); g.arc(0, -22, 15, 0, Math.PI * 2); g.fill(); g.stroke();
+          g.fillStyle = '#292524';
+          g.beginPath(); g.moveTo(-10, -32); g.lineTo(-22, -48); g.lineTo(-4, -36); g.closePath(); g.fill(); g.stroke();
+          g.beginPath(); g.moveTo(10, -32); g.lineTo(22, -48); g.lineTo(4, -36); g.closePath(); g.fill(); g.stroke();
+          g.fillStyle = '#fbbf24'; g.fillRect(-8, -24, 5, 4); g.fillRect(3, -24, 5, 4);
+        });
+
+        // 6. Ateş İmpi (Blazing fiery ember demon with curved horns)
+        ART.sprites.enemy_imp = makeSpriteCanvas(128, (g) => {
+          g.lineJoin = 'round';
+          // Outer flame halo
+          const flG = g.createRadialGradient(0, -4, 6, 0, 0, 44);
+          flG.addColorStop(0, 'rgba(254, 240, 138, 0.85)'); flG.addColorStop(0.5, 'rgba(234, 88, 12, 0.65)'); flG.addColorStop(1, 'rgba(234, 88, 12, 0)');
+          g.fillStyle = flG; g.beginPath(); g.arc(0, 0, 44, 0, Math.PI * 2); g.fill();
+          // Imp body
+          const imG = g.createLinearGradient(0, -30, 0, 30);
+          imG.addColorStop(0, '#fb923c'); imG.addColorStop(0.55, '#c2410c'); imG.addColorStop(1, '#450a0a');
+          g.fillStyle = imG; g.strokeStyle = '#1c0a04'; g.lineWidth = 3;
+          g.beginPath(); g.moveTo(0, -32); g.quadraticCurveTo(24, -10, 20, 26); g.lineTo(0, 34); g.lineTo(-20, 26); g.quadraticCurveTo(-24, -10, 0, -32); g.closePath(); g.fill(); g.stroke();
+          // Horns
+          g.fillStyle = '#1c1917';
+          g.beginPath(); g.moveTo(-9, -22); g.lineTo(-22, -40); g.lineTo(-2, -26); g.closePath(); g.fill(); g.stroke();
+          g.beginPath(); g.moveTo(9, -22); g.lineTo(22, -40); g.lineTo(2, -26); g.closePath(); g.fill(); g.stroke();
+          // Glowing yellow eyes & grin
+          g.fillStyle = '#fef08a'; g.beginPath(); g.arc(-7, -8, 4, 0, Math.PI * 2); g.arc(7, -8, 4, 0, Math.PI * 2); g.fill();
+        });
+
+        // 7. Cehennem Şövalyesi (Massive spiked crimson-obsidian plate knight with greatsword)
+        ART.sprites.enemy_knight = makeSpriteCanvas(128, (g) => {
+          g.lineJoin = 'round';
+          // Massive greatsword behind/right
+          g.fillStyle = '#cbd5e1'; g.strokeStyle = '#090b0f'; g.lineWidth = 3;
+          g.beginPath(); g.moveTo(28, 36); g.lineTo(44, -44); g.lineTo(52, -36); g.lineTo(36, 38); g.closePath(); g.fill(); g.stroke();
+          g.fillStyle = '#dc2626'; g.fillRect(24, 14, 22, 6);
+          // Heavy crimson cape
+          g.fillStyle = '#7f1d1d'; g.beginPath(); g.moveTo(-26, -14); g.lineTo(26, -14); g.lineTo(34, 42); g.lineTo(-34, 42); g.closePath(); g.fill(); g.stroke();
+          // Spiked armor pauldrons & chestplate
+          const arG = g.createLinearGradient(-30, -24, 30, 34);
+          arG.addColorStop(0, '#3f3f46'); arG.addColorStop(0.5, '#18181b'); arG.addColorStop(1, '#450a0a');
+          g.fillStyle = arG;
+          g.beginPath(); g.roundRect(-24, -16, 48, 50, 8); g.fill(); g.stroke();
+          g.beginPath(); g.moveTo(-24, -14); g.lineTo(-42, -26); g.lineTo(-34, 4); g.closePath(); g.fill(); g.stroke();
+          g.beginPath(); g.moveTo(24, -14); g.lineTo(42, -26); g.lineTo(34, 4); g.closePath(); g.fill(); g.stroke();
+          // Horned visor helm
+          g.fillStyle = '#27272a'; g.beginPath(); g.roundRect(-14, -38, 28, 24, 6); g.fill(); g.stroke();
+          g.fillStyle = '#dc2626'; g.beginPath(); g.moveTo(-12, -36); g.lineTo(-24, -52); g.lineTo(-4, -38); g.closePath(); g.fill(); g.stroke();
+          g.beginPath(); g.moveTo(12, -36); g.lineTo(24, -52); g.lineTo(4, -38); g.closePath(); g.fill(); g.stroke();
+          g.fillStyle = '#ef4444'; g.fillRect(-9, -28, 6, 4); g.fillRect(3, -28, 6, 4);
+        });
+
+        // 8. Zehir Örümceği (8 jointed legs, dark chitin body, glowing lime venom abdomen)
+        ART.sprites.enemy_spider = makeSpriteCanvas(128, (g) => {
+          g.lineJoin = 'round'; g.lineCap = 'round';
+          // 8 arachnid legs
+          g.strokeStyle = '#090b0f'; g.lineWidth = 6;
+          const drawLegs = () => {
+            for (const s of [-1, 1]) {
+              [[-16, -24, -46, -34, -52, -16], [-18, -6, -48, -10, -54, 8], [-16, 10, -44, 16, -48, 34], [-10, 22, -32, 34, -34, 48]].forEach(l => {
+                g.beginPath(); g.moveTo(s * l[0], l[1]); g.lineTo(s * l[2], l[3]); g.lineTo(s * l[4], l[5]); g.stroke();
+              });
+            }
+          };
+          drawLegs();
+          g.strokeStyle = '#365314'; g.lineWidth = 2.8; drawLegs();
+          // Venomous abdomen
+          const abG = g.createRadialGradient(-4, 14, 4, 0, 16, 24);
+          abG.addColorStop(0, '#4d7c0f'); abG.addColorStop(0.6, '#1a2e05'); abG.addColorStop(1, '#090b0f');
+          g.fillStyle = abG; g.strokeStyle = '#090b0f'; g.lineWidth = 3;
+          g.beginPath(); g.ellipse(0, 14, 20, 24, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+          g.fillStyle = '#a3e635'; g.beginPath(); g.moveTo(0, 2); g.lineTo(7, 14); g.lineTo(0, 24); g.lineTo(-7, 14); g.closePath(); g.fill();
+          // Cephalothorax & multiple lime eyes
+          g.fillStyle = '#18181b'; g.beginPath(); g.arc(0, -14, 14, 0, Math.PI * 2); g.fill(); g.stroke();
+          g.fillStyle = '#84cc16';
+          g.beginPath(); g.arc(-5, -20, 3, 0, Math.PI * 2); g.arc(5, -20, 3, 0, Math.PI * 2); g.arc(-9, -15, 2, 0, Math.PI * 2); g.arc(9, -15, 2, 0, Math.PI * 2); g.fill();
+        });
+
+        // BIOME-SPECIFIC SHRINE SPRITES (Temple, Ruins, Graveyard, Volcano)
+        // Temple: Altın Güneş Sunağı
+        ART.sprites.shrine_temple = makeSpriteCanvas(160, (g) => {
+          g.lineJoin = 'round';
+          g.fillStyle = '#451a03'; g.strokeStyle = '#090b0f'; g.lineWidth = 3.5;
+          g.beginPath(); g.roundRect(-34, 24, 68, 22, 5); g.fill(); g.stroke();
+          const pG = g.createLinearGradient(-22, -16, 22, 26);
+          pG.addColorStop(0, '#f59e0b'); pG.addColorStop(0.5, '#92400e'); pG.addColorStop(1, '#451a03');
+          g.fillStyle = pG; g.beginPath(); g.moveTo(-22, 26); g.lineTo(-16, -12); g.lineTo(16, -12); g.lineTo(22, 26); g.closePath(); g.fill(); g.stroke();
+          // Floating golden sun crest & rays
+          g.strokeStyle = '#fbbf24'; g.lineWidth = 3.2;
+          for (let i = 0; i < 8; i++) {
+            const a = (Math.PI * 2 / 8) * i;
+            g.beginPath(); g.moveTo(Math.cos(a) * 18, -32 + Math.sin(a) * 18); g.lineTo(Math.cos(a) * 28, -32 + Math.sin(a) * 28); g.stroke();
+          }
+          const sunG = g.createRadialGradient(-4, -34, 3, 0, -32, 18);
+          sunG.addColorStop(0, '#fef9c3'); sunG.addColorStop(0.6, '#f59e0b'); sunG.addColorStop(1, '#b45309');
+          g.fillStyle = sunG; g.strokeStyle = '#090b0f'; g.lineWidth = 3;
+          g.beginPath(); g.arc(0, -32, 16, 0, Math.PI * 2); g.fill(); g.stroke();
+        });
+
+        // Ruins: Astral Kristal Pilonu
+        ART.sprites.shrine_ruins = makeSpriteCanvas(160, (g) => {
+          g.lineJoin = 'round';
+          g.fillStyle = '#1e1b4b'; g.strokeStyle = '#090b0f'; g.lineWidth = 3.5;
+          g.beginPath(); g.ellipse(0, 34, 34, 14, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+          // Levitating faceted amethyst crystal spire
+          const cG = g.createLinearGradient(-20, -56, 20, 24);
+          cG.addColorStop(0, '#f0abfc'); cG.addColorStop(0.5, '#9333ea'); cG.addColorStop(1, '#3b0764');
+          g.fillStyle = cG;
+          g.beginPath(); g.moveTo(0, -56); g.lineTo(22, -10); g.lineTo(14, 24); g.lineTo(0, 32); g.lineTo(-14, 24); g.lineTo(-22, -10); g.closePath(); g.fill(); g.stroke();
+          g.strokeStyle = '#38bdf8'; g.lineWidth = 2.5;
+          g.beginPath(); g.ellipse(0, -6, 32, 10, -0.25, 0, Math.PI * 2); g.stroke();
+        });
+
+        // Graveyard: Ruh Feneri Anıtı
+        ART.sprites.shrine_graveyard = makeSpriteCanvas(160, (g) => {
+          g.lineJoin = 'round';
+          g.fillStyle = '#1e293b'; g.strokeStyle = '#090b0f'; g.lineWidth = 3.5;
+          g.beginPath(); g.roundRect(-26, 26, 52, 20, 4); g.fill(); g.stroke();
+          g.fillStyle = '#334155'; g.fillRect(-7, -34, 14, 62); g.strokeRect(-7, -34, 14, 62);
+          // Gothic lantern housing with glowing cyan soul flame
+          g.fillStyle = '#0f172a'; g.beginPath(); g.roundRect(-20, -48, 40, 32, 5); g.fill(); g.stroke();
+          const lG = g.createRadialGradient(0, -32, 2, 0, -32, 18);
+          lG.addColorStop(0, '#ecfeff'); lG.addColorStop(0.5, '#22d3ee'); lG.addColorStop(1, 'rgba(34,211,238,0)');
+          g.fillStyle = lG; g.beginPath(); g.arc(0, -32, 18, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#1e293b'; g.beginPath(); g.moveTo(-24, -46); g.lineTo(0, -64); g.lineTo(24, -46); g.closePath(); g.fill(); g.stroke();
+        });
+
+        // Volcano: Magma Ocağı
+        ART.sprites.shrine_volcano = makeSpriteCanvas(160, (g) => {
+          g.lineJoin = 'round';
+          const vG = g.createLinearGradient(-32, -20, 32, 42);
+          vG.addColorStop(0, '#451a03'); vG.addColorStop(0.5, '#1c1917'); vG.addColorStop(1, '#0c0a09');
+          g.fillStyle = vG; g.strokeStyle = '#090b0f'; g.lineWidth = 3.5;
+          g.beginPath(); g.moveTo(-36, 38); g.lineTo(-26, -16); g.lineTo(26, -16); g.lineTo(36, 38); g.closePath(); g.fill(); g.stroke();
+          // Glowing lava basin + magma veins
+          const mG = g.createRadialGradient(0, -14, 3, 0, -14, 24);
+          mG.addColorStop(0, '#fef08a'); mG.addColorStop(0.55, '#f97316'); mG.addColorStop(1, '#991b1b');
+          g.fillStyle = mG; g.beginPath(); g.ellipse(0, -14, 24, 11, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+          g.strokeStyle = '#fb923c'; g.lineWidth = 2.8;
+          g.beginPath(); g.moveTo(-10, -4); g.lineTo(-16, 18); g.lineTo(-8, 34); g.moveTo(10, -4); g.lineTo(14, 22); g.stroke();
+        });
+      }
+
+      function imgReady(img) {
+        return !!(img && ((img.complete && img.naturalWidth > 0) || (img instanceof HTMLCanvasElement && img.width > 0)));
+      }
 
       function drawHeroCharacter(c, charId, x, y, scale, t, hitFlash = false, facingX = 1, walkPhase = 0) {
         c.save();
@@ -1818,6 +2099,8 @@
         levelUpSub: document.getElementById('levelUpSub'),
         levelUpChoices: document.getElementById('levelUpChoices'),
         shrineScreen: document.getElementById('shrineScreen'),
+        shrineTitle: document.getElementById('shrineTitle'),
+        shrineDesc: document.getElementById('shrineDesc'),
         shrineChoices: document.getElementById('shrineChoices'),
         merchantScreen: document.getElementById('merchantScreen'),
         merchantChoices: document.getElementById('merchantChoices'),
@@ -2304,7 +2587,7 @@
           books: [],
           axeAngle: 0,
           itemsCollected: [],
-          enemies: [], projectiles: [], enemyProjectiles: [], gems: [], particles: [], floatingTexts: [], effects: [], meteors: [], motes,
+          enemies: [], projectiles: [], enemyProjectiles: [], gems: [], particles: [], floatingTexts: [], effects: [], meteors: [], bossBlasts: [], motes,
           spawnTimer: 0,
           hudTimer: 0
         };
@@ -2359,6 +2642,7 @@
         game.enemies = [];
         game.enemyProjectiles = [];
         game.meteors = [];
+        game.bossBlasts = [];
         game.portalFlash = 1.0;
 
         // Oyuncu tüm statları, silahları ve kitaplarıyla devam eder + %25 can yeniler
@@ -2593,9 +2877,11 @@
 
         if (enemy.isBoss) {
           game.boss = null;
+          game.bossBlasts = [];
           ui.finalBossBarUnit.style.display = 'none';
           save.stats.bossKills++;
-          const bossCry = Math.round((12 + game.stage * 8) * game.diff.reward);
+          // Dengeli kristal odulu (daha anlamli ilerleme)
+          const bossCry = Math.max(3, Math.round((4 + game.stage * 3) * game.diff.reward));
           game.runCrystals += bossCry;
           save.stats.crystalsEarned += bossCry;
           Sound.play('crystal');
@@ -2620,12 +2906,18 @@
           }
           checkAchievements();
 
-          // Boss loot burst
-          for (let i = 0; i < 6; i++) game.gems.push({ type: 'crystal', x: enemy.x + (Math.random() - 0.5) * 70, y: enemy.y + (Math.random() - 0.5) * 70, val: 2, mag: false });
-          for (let i = 0; i < 12; i++) game.gems.push({ type: 'gold', x: enemy.x + (Math.random() - 0.5) * 85, y: enemy.y + (Math.random() - 0.5) * 85, val: Math.ceil((8 + game.stage * 4) * game.stats.goldMult), mag: false });
-          for (let i = 0; i < 10; i++) game.gems.push({ type: 'xp', x: enemy.x + (Math.random() - 0.5) * 85, y: enemy.y + (Math.random() - 0.5) * 85, val: 22 * game.stage, color: '#c084fc', mag: false });
+          // Boss ganimeti
+          for (let i = 0; i < 2; i++) game.gems.push({ type: 'crystal', x: enemy.x + (Math.random() - 0.5) * 60, y: enemy.y + (Math.random() - 0.5) * 60, val: 1, mag: true });
+          for (let i = 0; i < 12; i++) game.gems.push({ type: 'gold', x: enemy.x + (Math.random() - 0.5) * 85, y: enemy.y + (Math.random() - 0.5) * 85, val: Math.ceil((7 + game.stage * 4) * game.stats.goldMult), mag: true });
+          for (let i = 0; i < 10; i++) game.gems.push({ type: 'xp', x: enemy.x + (Math.random() - 0.5) * 85, y: enemy.y + (Math.random() - 0.5) * 85, val: 22 * game.stage, color: '#c084fc', mag: true });
 
-          // Activate Portal at Ritual Area (BUG FIX: bossSpawned = false so Portal renders & triggers!)
+          // HARITADAKI TUM ALTIN, KRISTAL VE XP'LERI KARAKTERE CEK!
+          for (let i = 0; i < game.gems.length; i++) game.gems[i].mag = true;
+          Sound.play('magnet');
+          game.effects.push({ type: 'ring', x: game.player.x, y: game.player.y, r: 0, maxR: 420, color: '#38bdf8', life: 0.45, maxLife: 0.45 });
+          showToast('Haritadaki tüm Altın, Kristal ve XP çekiliyor!');
+
+          // Activate Portal at Ritual Area (bossSpawned = false so Portal renders & triggers!)
           game.bossSpawned = false;
           const pa = Math.random() * Math.PI * 2;
           game.ritual = { x: game.player.x + Math.cos(pa) * 230, y: game.player.y + Math.sin(pa) * 230, r: 82, progress: 0, triggered: false };
@@ -2644,13 +2936,13 @@
           save.stats.miniBossKills++;
           Sound.play('crystal');
           Haptic.pulse('medium');
-          showToast(`${enemy.name} yok edildi! Kristal ve Altın yağdı!`);
-          const cryVal = Math.max(2, Math.round(2 * game.diff.reward * game.stage));
-          for (let i = 0; i < 4; i++) {
-            game.gems.push({ type: 'crystal', x: enemy.x + (Math.random() - 0.5) * 45, y: enemy.y + (Math.random() - 0.5) * 45, val: cryVal, mag: false });
+          showToast(`${enemy.name} yok edildi!`);
+          const cryCount = Math.max(1, Math.round(2 * game.diff.reward));
+          for (let i = 0; i < cryCount; i++) {
+            game.gems.push({ type: 'crystal', x: enemy.x + (Math.random() - 0.5) * 45, y: enemy.y + (Math.random() - 0.5) * 45, val: 1, mag: false });
           }
           for (let i = 0; i < 8; i++) {
-            game.gems.push({ type: 'gold', x: enemy.x + (Math.random() - 0.5) * 55, y: enemy.y + (Math.random() - 0.5) * 55, val: Math.ceil((6 + game.stage * 2) * game.stats.goldMult), mag: false });
+            game.gems.push({ type: 'gold', x: enemy.x + (Math.random() - 0.5) * 55, y: enemy.y + (Math.random() - 0.5) * 55, val: Math.ceil((5 + game.stage * 2) * game.stats.goldMult), mag: false });
           }
           for (let i = 0; i < 6; i++) {
             game.gems.push({ type: 'xp', x: enemy.x + (Math.random() - 0.5) * 55, y: enemy.y + (Math.random() - 0.5) * 55, val: Math.round(16 * (1 + (game.stage - 1) * 0.6)), color: '#c084fc', mag: false });
@@ -2664,9 +2956,9 @@
         if (Math.random() < enemy.gold) {
           game.gems.push({ type: 'gold', x: enemy.x + (Math.random() - 0.5) * 16, y: enemy.y + (Math.random() - 0.5) * 16, val: Math.ceil((2 + Math.floor(game.elapsed / 70) + game.stage - 1) * game.stats.goldMult), mag: false });
         }
-        if (Math.random() < (enemy.elite ? 0.65 : 0.038) * game.stats.crystalLuck * (1 + (game.stage - 1) * 0.35)) {
-          const cv = Math.max(1, Math.round((enemy.elite ? 3 : 1) * game.diff.reward));
-          game.gems.push({ type: 'crystal', x: enemy.x + (Math.random() - 0.5) * 18, y: enemy.y + (Math.random() - 0.5) * 18, val: cv, mag: false });
+        // Daha nadir & dengeli kristal dusme orani (%0.8 normal, %20 elit)
+        if (Math.random() < (enemy.elite ? 0.20 : 0.008) * game.stats.crystalLuck * (1 + (game.stage - 1) * 0.15)) {
+          game.gems.push({ type: 'crystal', x: enemy.x + (Math.random() - 0.5) * 18, y: enemy.y + (Math.random() - 0.5) * 18, val: 1, mag: false });
         }
       }
 
@@ -2707,10 +2999,11 @@
           name: (isFirst ? 'KADİM KEMİK MUHAFIZI' : 'CEHENNEM CELLADI') + (game.stage > 1 ? ` (AŞAMA ${game.stage})` : ''),
           x: p.x + Math.cos(ang) * dist, y: p.y + Math.sin(ang) * dist,
           r: isFirst ? 30 : 34,
-          hp: Math.round((isFirst ? 720 : 1480) * pwr * game.diff.hp),
-          maxHp: Math.round((isFirst ? 720 : 1480) * pwr * game.diff.hp),
-          speed: (isFirst ? 78 : 90) * (1 + (game.stage - 1) * 0.08),
-          dmg: Math.round((isFirst ? 20 : 26) * pwr * game.diff.dmg),
+          hp: Math.round((isFirst ? 1800 : 3600) * pwr * game.diff.hp),
+          maxHp: Math.round((isFirst ? 1800 : 3600) * pwr * game.diff.hp),
+          armor: 3 * game.stage,
+          speed: (isFirst ? 86 : 98) * (1 + (game.stage - 1) * 0.09),
+          dmg: Math.round((isFirst ? 24 : 32) * pwr * game.diff.dmg),
           color: isFirst ? '#cbd5e1' : '#7f1d1d', accent: isFirst ? '#f97316' : '#ef4444',
           hitFlash: 0, isMiniBoss: true, isBoss: false, tier,
           attackTimer: 2.0, state: 'chase', stateTimer: 0, slamR: isFirst ? 125 : 145
@@ -2796,15 +3089,16 @@
         const idx = Math.min(game.stage - 1, bDef.names.length - 1);
         const bossName = bDef.names[idx] + (game.mode === 'endless' ? ` (DÖNGÜ ${game.stage})` : ` • AŞAMA ${game.stage}`);
         const bossAccent = bDef.accent[idx] || '#dc2626';
-        const baseHp = Math.round(2900 * pwr * game.diff.hp);
-        const baseDmg = Math.round(28 * pwr * game.diff.dmg);
+        const baseHp = Math.round(7500 * pwr * game.diff.hp);
+        const baseDmg = Math.round(36 * pwr * game.diff.dmg);
 
         const boss = {
-          name: bossName, x: rx, y: ry, r: 46 + Math.min(8, (game.stage - 1) * 4),
-          hp: baseHp, maxHp: baseHp,
-          speed: 88 * (1 + (game.stage - 1) * 0.08),
+          name: bossName, x: rx, y: ry, r: 48 + Math.min(8, (game.stage - 1) * 4),
+          hp: baseHp, maxHp: baseHp, armor: 4 * game.stage,
+          speed: 96 * (1 + (game.stage - 1) * 0.09),
           dmg: baseDmg, color: '#1c1917', accent: bossAccent, hitFlash: 0, isBoss: true, isMiniBoss: false,
-          attackTimer: 1.9, state: 'chase', stateTimer: 0, dashVx: 0, dashVy: 0, dashAngle: 0, slamR: 155 + (game.stage - 1) * 12
+          enraged: false, secondRingTimer: 0, summonCd: 11,
+          attackTimer: 1.6, state: 'chase', stateTimer: 0, dashVx: 0, dashVy: 0, dashAngle: 0, slamR: 170 + (game.stage - 1) * 14
         };
         game.boss = boss; game.enemies.push(boss);
         ui.finalBossName.textContent = bossName;
@@ -3031,6 +3325,10 @@
 
       function openShrineModal() {
         game.state = 'shrine'; joy.active = false; Sound.play('portal'); Haptic.pulse('medium');
+        const shInfo = BIOME_SHRINES[game.biome.id] || BIOME_SHRINES.forest;
+        ui.shrineTitle.textContent = shInfo.name.toUpperCase();
+        ui.shrineTitle.style.color = shInfo.color;
+        ui.shrineDesc.textContent = shInfo.desc;
         const pool = [...SHRINE_BLESSINGS].sort(() => Math.random() - 0.5).slice(0, 3);
         ui.shrineChoices.innerHTML = '';
         pool.forEach((b, idx) => {
@@ -3269,7 +3567,8 @@
           game.nextShrineTime = game.stageElapsed + 65;
           const activeShrines = game.shrines.filter(sh => !sh.used).length;
           if (activeShrines < 5 && spawnShrineInState(game, 460, 950)) {
-            showToast('Haritada Kadim Yosunlu Taş belirdi!');
+            const shInfo = BIOME_SHRINES[game.biome.id] || BIOME_SHRINES.forest;
+            showToast(`Haritada ${shInfo.name} belirdi!`);
           }
         }
 
@@ -3302,7 +3601,8 @@
         if (p.hitFlash > 0) p.hitFlash -= dt;
         if (p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + game.stats.regen * dt);
 
-        // Mossy Monolith Shrines (3s stand -> pick 1 of 3 stats!)
+        // Biome Shrines (3s stand -> pick 1 of 3 stats!)
+        const shInfo = BIOME_SHRINES[game.biome.id] || BIOME_SHRINES.forest;
         for (let i = 0; i < game.shrines.length; i++) {
           const sh = game.shrines[i];
           sh.pulse += dt * 2.2;
@@ -3310,11 +3610,11 @@
           const sd = Math.hypot(p.x - sh.x, p.y - sh.y);
           if (sd <= sh.r) {
             sh.progress += dt;
-            if (Math.random() < 0.35) spawnParticles(sh.x + (Math.random() - 0.5) * 24, sh.y - 10, '#4ade80', 1, 55);
+            if (Math.random() < 0.35) spawnParticles(sh.x + (Math.random() - 0.5) * 24, sh.y - 10, shInfo.color, 1, 55);
             if (sh.progress >= 3.0) {
               sh.used = true; sh.progress = 3.0;
-              game.effects.push({ type: 'ring', x: sh.x, y: sh.y, r: 0, maxR: 115, color: '#4ade80', life: 0.42, maxLife: 0.42 });
-              spawnParticles(sh.x, sh.y - 12, '#86efac', 20, 150);
+              game.effects.push({ type: 'ring', x: sh.x, y: sh.y, r: 0, maxR: 115, color: shInfo.color, life: 0.42, maxLife: 0.42 });
+              spawnParticles(sh.x, sh.y - 12, shInfo.color, 20, 150);
               openShrineModal();
               return;
             }
@@ -3390,6 +3690,19 @@
             spawnParticles(mt.x, mt.y, '#fb923c', 14, 180);
             Sound.play('meteor'); addShake(4);
             queryEnemies(mt.x, mt.y, mt.r, (e) => damageEnemy(e, mt.dmg));
+          }
+        }
+
+        // Pending Boss Shadow/Flame Barrage Blasts
+        for (let i = game.bossBlasts.length - 1; i >= 0; i--) {
+          const bl = game.bossBlasts[i];
+          bl.timer -= dt;
+          if (bl.timer <= 0) {
+            game.bossBlasts.splice(i, 1);
+            game.effects.push({ type: 'ring', x: bl.x, y: bl.y, r: 0, maxR: bl.r, color: bl.color || '#dc2626', life: 0.32, maxLife: 0.32 });
+            spawnParticles(bl.x, bl.y, bl.color || '#ef4444', 12, 160);
+            addShake(5);
+            if (Math.hypot(p.x - bl.x, p.y - bl.y) <= bl.r + p.r) damagePlayer(bl.dmg);
           }
         }
 
@@ -3558,36 +3871,83 @@
 
       function updateBossAI(b, dx, dy, dist, dt) {
         ui.finalBossBarFill.style.width = `${Math.max(0, (b.hp / b.maxHp) * 100)}%`;
+
+        // Phase 2 Enrage at <= 50% HP!
+        if (!b.enraged && b.hp <= b.maxHp * 0.5) {
+          b.enraged = true;
+          b.speed *= 1.22;
+          Sound.play('boss'); Haptic.pulse('heavy'); addShake(12);
+          game.effects.push({ type: 'ring', x: b.x, y: b.y, r: 0, maxR: 260, color: '#ef4444', life: 0.45, maxLife: 0.45 });
+          showToast(`🔥 ${b.name} ÖFKELENDİ! Saldırılar hızlandı!`);
+        }
+
+        // Delayed 2nd offset spiral ring when enraged
+        if (b.secondRingTimer > 0) {
+          b.secondRingTimer -= dt;
+          if (b.secondRingTimer <= 0) {
+            const cnt = 14 + Math.min(8, game.stage * 2);
+            for (let i = 0; i < cnt; i++) {
+              const a = (Math.PI * 2 / cnt) * (i + 0.5) + game.elapsed;
+              game.enemyProjectiles.push({ x: b.x, y: b.y, vx: Math.cos(a) * 260, vy: Math.sin(a) * 260, r: 9, dmg: Math.round(b.dmg * 0.65), color: b.accent || '#dc2626', life: 3.2 });
+            }
+          }
+        }
+
+        // Stage 2+ Boss periodic minion summons
+        if (game.stage >= 2) {
+          b.summonCd -= dt;
+          if (b.summonCd <= 0) {
+            b.summonCd = b.enraged ? 9.5 : 13;
+            for (let k = 0; k < 3; k++) spawnEnemy();
+          }
+        }
+
+        const cdMult = b.enraged ? 0.72 : 1.0;
+
         if (b.state === 'chase') {
           b.x += (dx / dist) * b.speed * dt; b.y += (dy / dist) * b.speed * dt;
           b.attackTimer -= dt;
           if (b.attackTimer <= 0) {
             const r = Math.random();
-            if (r < 0.36) {
-              const cnt = 10 + Math.min(8, game.stage * 2);
+            if (r < 0.28) {
+              // Spiral Ring (+ 2nd wave if enraged)
+              const cnt = 14 + Math.min(8, game.stage * 2);
               for (let i = 0; i < cnt; i++) {
                 const a = (Math.PI * 2 / cnt) * i + game.elapsed;
-                game.enemyProjectiles.push({ x: b.x, y: b.y, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230, r: 9, dmg: Math.round(b.dmg * 0.65), color: b.accent || '#dc2626', life: 3.2 });
+                game.enemyProjectiles.push({ x: b.x, y: b.y, vx: Math.cos(a) * 245, vy: Math.sin(a) * 245, r: 9, dmg: Math.round(b.dmg * 0.65), color: b.accent || '#dc2626', life: 3.2 });
               }
-              b.attackTimer = Math.max(1.5, 2.2 - (game.stage - 1) * 0.18);
-            } else if (r < 0.68) { b.state = 'telegraph_slam'; b.stateTimer = 0.85; }
-            else {
-              b.state = 'telegraph_dash'; b.stateTimer = 0.7;
-              const ang = Math.atan2(dy, dx); b.dashVx = Math.cos(ang) * 440; b.dashVy = Math.sin(ang) * 440; b.dashAngle = ang;
+              if (b.enraged) b.secondRingTimer = 0.30;
+              b.attackTimer = Math.max(1.25, (2.0 - (game.stage - 1) * 0.15) * cdMult);
+            } else if (r < 0.54) {
+              // New Attack: Shadow / Flame Barrage zones around player
+              const p = game.player;
+              const zones = (b.enraged ? 6 : 4) + (game.stage - 1);
+              for (let k = 0; k < zones; k++) {
+                const a = Math.random() * Math.PI * 2, d = k === 0 ? 18 : 55 + Math.random() * 140;
+                game.bossBlasts.push({ x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, r: 62, dmg: Math.round(b.dmg * 0.95), color: b.accent || '#dc2626', timer: 0.78, maxTimer: 0.78 });
+              }
+              b.attackTimer = 1.9 * cdMult;
+            } else if (r < 0.78) {
+              b.state = 'telegraph_slam'; b.stateTimer = b.enraged ? 0.72 : 0.85;
+            } else {
+              b.state = 'telegraph_dash'; b.stateTimer = b.enraged ? 0.56 : 0.68;
+              const ang = Math.atan2(dy, dx);
+              const spd = b.enraged ? 540 : 480;
+              b.dashVx = Math.cos(ang) * spd; b.dashVy = Math.sin(ang) * spd; b.dashAngle = ang;
             }
           }
         } else if (b.state === 'telegraph_slam') {
           b.stateTimer -= dt;
           if (b.stateTimer <= 0) {
             game.effects.push({ type: 'ring', x: b.x, y: b.y, r: 0, maxR: b.slamR, color: b.accent || '#dc2626', life: 0.32, maxLife: 0.32 });
-            addShake(10); if (dist <= b.slamR + game.player.r) damagePlayer(Math.round(b.dmg * 1.15));
-            b.state = 'chase'; b.attackTimer = 1.9;
+            addShake(11); if (dist <= b.slamR + game.player.r) damagePlayer(Math.round(b.dmg * 1.2));
+            b.state = 'chase'; b.attackTimer = 1.7 * cdMult;
           }
         } else if (b.state === 'telegraph_dash') {
-          b.stateTimer -= dt; if (b.stateTimer <= 0) { b.state = 'dash'; b.stateTimer = 0.55; }
+          b.stateTimer -= dt; if (b.stateTimer <= 0) { b.state = 'dash'; b.stateTimer = 0.58; }
         } else if (b.state === 'dash') {
           b.x += b.dashVx * dt; b.y += b.dashVy * dt; b.stateTimer -= dt;
-          if (b.stateTimer <= 0) { b.state = 'chase'; b.attackTimer = 1.9; }
+          if (b.stateTimer <= 0) { b.state = 'chase'; b.attackTimer = 1.65 * cdMult; }
         }
       }
 
@@ -3657,19 +4017,27 @@
           return;
         }
 
-        // Painted enemy sprite when available
+        // Painted / handcrafted enemy sprite for EVERY enemy type!
         const spKey = e.shape === 'eye' ? 'enemy_eye'
           : e.shape === 'wraith' ? 'enemy_wraith'
           : e.shape === 'slime' ? 'enemy_slime'
-          : e.shape === 'mage' ? 'enemy_shaman' : null;
+          : e.shape === 'mage' ? 'enemy_shaman'
+          : e.shape === 'skeleton' ? 'enemy_skeleton'
+          : e.shape === 'golem' ? 'enemy_golem'
+          : e.shape === 'bat' ? 'enemy_bat'
+          : e.shape === 'wolf' ? 'enemy_wolf'
+          : e.shape === 'gargoyle' ? 'enemy_gargoyle'
+          : e.shape === 'imp' ? 'enemy_imp'
+          : e.shape === 'knight' ? 'enemy_knight'
+          : e.shape === 'spider' ? 'enemy_spider' : null;
         const eSp = spKey ? ART.sprites[spKey] : null;
         if (imgReady(eSp)) {
-          const sz = e.r * 2.7;
+          const sz = e.r * 2.75;
           if (game.player.x < e.x) ctx.scale(-1, 1);
-          if (e.hitFlash > 0) ctx.globalAlpha = 0.55;
+          if (e.hitFlash > 0) ctx.globalAlpha = 0.52;
           ctx.drawImage(eSp, -sz / 2, -sz * 0.55, sz, sz);
           if (e.slowTimer > 0) {
-            ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)'; ctx.lineWidth = 2;
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.78)'; ctx.lineWidth = 2;
             ctx.beginPath(); ctx.arc(0, 0, e.r + 3, 0, Math.PI * 2); ctx.stroke();
           }
           ctx.restore();
@@ -3725,55 +4093,46 @@
       }
 
       function drawMossyShrine(sh, nowSec) {
+        const bid = game.biome.id;
+        const shInfo = BIOME_SHRINES[bid] || BIOME_SHRINES.forest;
         ctx.save();
         ctx.translate(sh.x, sh.y);
 
-        // Ground aura circle
+        // Ground aura circle matching biome shrine color
         const pulse = 0.5 + 0.5 * Math.sin(sh.pulse || nowSec * 2);
         if (!sh.used) {
-          ctx.fillStyle = `rgba(34, 197, 94, ${0.06 + pulse * 0.05})`;
+          ctx.fillStyle = shInfo.glow;
           ctx.beginPath(); ctx.arc(0, 0, sh.r, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = `rgba(74, 222, 128, ${0.32 + pulse * 0.25})`;
-          ctx.lineWidth = 1.8; ctx.setLineDash([7, 5]);
+          ctx.strokeStyle = shInfo.color;
+          ctx.globalAlpha = 0.38 + pulse * 0.28;
+          ctx.lineWidth = 1.9; ctx.setLineDash([7, 5]);
           ctx.beginPath(); ctx.arc(0, 0, sh.r, 0, Math.PI * 2); ctx.stroke();
-          ctx.setLineDash([]);
+          ctx.setLineDash([]); ctx.globalAlpha = 1;
         }
 
         // Ground contact shadow
         ctx.fillStyle = 'rgba(0,0,0,0.58)';
         ctx.beginPath(); ctx.ellipse(2, 16, 26, 10, 0, 0, Math.PI * 2); ctx.fill();
 
-        const shSp = ART.sprites.shrine;
+        const shSp = bid === 'forest' ? ART.sprites.shrine : (ART.sprites[`shrine_${bid}`] || ART.sprites.shrine);
         if (imgReady(shSp)) {
           ctx.save();
-          if (sh.used) ctx.globalAlpha = 0.48;
+          if (sh.used) ctx.globalAlpha = 0.42;
           const sz = 78;
           ctx.drawImage(shSp, -sz / 2, -sz * 0.72, sz, sz);
           ctx.restore();
-        } else {
-          // Fallback procedural monolith
-          ctx.fillStyle = sh.used ? '#292e36' : '#334155';
-          ctx.strokeStyle = sh.used ? '#475569' : '#64748b';
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.moveTo(-14, 12); ctx.lineTo(-12, -24); ctx.lineTo(-3, -34); ctx.lineTo(8, -30); ctx.lineTo(14, -18); ctx.lineTo(15, 12);
-          ctx.closePath(); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = sh.used ? '#1e3a29' : '#15803d';
-          ctx.beginPath();
-          ctx.moveTo(-13, -18); ctx.quadraticCurveTo(-12, -32, -3, -35); ctx.quadraticCurveTo(8, -32, 13, -19);
-          ctx.closePath(); ctx.fill();
         }
 
-        // Charging ring & label
+        // Charging ring & biome-specific label
         if (!sh.used) {
           if (sh.progress > 0) {
-            ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 4.5;
+            ctx.strokeStyle = shInfo.color; ctx.lineWidth = 4.5;
             ctx.beginPath(); ctx.arc(0, 0, sh.r + 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, sh.progress / 3)); ctx.stroke();
             ctx.font = '700 12px Cinzel, serif'; ctx.fillStyle = '#fef08a'; ctx.textAlign = 'center';
             ctx.fillText(`KUTSANMA: ${(3 - sh.progress).toFixed(1)}s`, 0, -56);
           } else {
-            ctx.font = '700 10px Cinzel, serif'; ctx.fillStyle = '#86efac'; ctx.textAlign = 'center';
-            ctx.fillText('YOSUNLU TAŞ (3s)', 0, -54);
+            ctx.font = '700 10px Cinzel, serif'; ctx.fillStyle = shInfo.color; ctx.textAlign = 'center';
+            ctx.fillText(`${shInfo.short} (3s)`, 0, -54);
           }
         }
         ctx.restore();
@@ -3949,6 +4308,13 @@
             ctx.strokeStyle = 'rgba(220, 38, 38, 0.55)'; ctx.lineWidth = 28;
             ctx.beginPath(); ctx.moveTo(bObj.x, bObj.y); ctx.lineTo(bObj.x + Math.cos(bObj.dashAngle) * 260, bObj.y + Math.sin(bObj.dashAngle) * 260); ctx.stroke();
           }
+        }
+        for (const bl of game.bossBlasts) {
+          const prog = 1 - bl.timer / bl.maxTimer;
+          ctx.fillStyle = 'rgba(220, 38, 38, 0.18)'; ctx.strokeStyle = bl.color || '#ef4444'; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.arc(bl.x, bl.y, bl.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = 'rgba(239, 68, 68, 0.42)';
+          ctx.beginPath(); ctx.arc(bl.x, bl.y, bl.r * prog, 0, Math.PI * 2); ctx.fill();
         }
         for (const mt of game.meteors) {
           const prog = 1 - mt.timer / mt.maxTimer;
@@ -4149,8 +4515,9 @@
           if (e.isMiniBoss) plot(e.x, e.y, '#f97316', 5, true, true);
           else plot(e.x, e.y, e.isBoss ? '#ef4444' : 'rgba(220,38,38,0.65)', e.isBoss ? 5 : 1.5, e.isBoss);
         }
+        const shCol = (BIOME_SHRINES[game.biome.id] || BIOME_SHRINES.forest).color;
         for (const mg of game.magnets) plot(mg.x, mg.y, '#38bdf8', 3.2, true);
-        for (const sh of game.shrines) if (!sh.used) plot(sh.x, sh.y, '#4ade80', 4.0, true, true);
+        for (const sh of game.shrines) if (!sh.used) plot(sh.x, sh.y, shCol, 4.0, true, true);
         if (game.merchant) plot(game.merchant.x, game.merchant.y, '#facc15', 4.2, true);
         if (!game.bossSpawned || game.stageCleared) plot(game.ritual.x, game.ritual.y, game.stageCleared ? '#e879f9' : '#a855f7', game.stageCleared ? 5.5 : 4.5, true, game.stageCleared);
 
