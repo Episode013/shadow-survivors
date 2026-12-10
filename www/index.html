@@ -1163,7 +1163,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = '2.4.0';
+      const APP_VERSION = '2.5.0';
 
       // =========================================================================
       // 1. CRISP DARK-FANTASY SVG ICONS
@@ -1217,7 +1217,7 @@
         achievements: [],
         mapProgress: {},
         stats: { ...DEFAULT_STATS, killsByType: {} },
-        settings: { sfx: true, ambient: false, shake: true, dmgNumbers: true, highParticles: true, vibration: true, joyMode: 'dynamic', zoom: 'auto', showFps: false }
+        settings: { sfx: true, ambient: true, shake: true, dmgNumbers: true, highParticles: true, vibration: true, joyMode: 'dynamic', zoom: 'auto', showFps: false }
       };
 
       function loadSave() {
@@ -1274,11 +1274,11 @@
       };
 
       const BIOME_BOSSES = {
-        forest: { names: ['ÇÜRÜK KÖK KADİMİ', 'ZEHİRLİ ORMAN ANASI', 'KARANLIK LORD'], accent: ['#4ade80', '#a3e635', '#dc2626'] },
-        temple: { names: ['GÜNEŞSİZ RAHİP', 'ALTIN MUMYA KRAL', 'KARANLIK LORD'], accent: ['#f59e0b', '#facc15', '#dc2626'] },
-        ruins: { names: ['KRİSTAL GÖZCÜ', 'ASTRAL YUTUCU', 'KARANLIK LORD'], accent: ['#a78bfa', '#d946ef', '#dc2626'] },
-        graveyard: { names: ['MEZAR BEKÇİSİ', 'KEMİK KRALİÇESİ', 'ÖLÜLER EFENDİSİ'], accent: ['#a3e635', '#e7e5e4', '#84cc16'] },
-        volcano: { names: ['MAGMA DEVİ', 'KÜL EJDERİ', 'CEHENNEM HÜKÜMDARI'], accent: ['#fb923c', '#f97316', '#ef4444'] }
+        forest:    { names: ['ÇÜRÜK KÖK KADİMİ', 'ZEHİRLİ ORMAN ANASI', 'KARANLIK LORD'], accent: ['#4ade80', '#a3e635', '#dc2626'], types: ['forest_root', 'forest_root', 'dark_lord'], sprites: ['boss_forest', 'boss_forest', 'boss_darklord'] },
+        temple:    { names: ['GÜNEŞSİZ RAHİP', 'ALTIN MUMYA KRAL', 'KARANLIK LORD'], accent: ['#f59e0b', '#facc15', '#dc2626'], types: ['temple_sun', 'temple_sun', 'dark_lord'], sprites: ['boss_temple', 'boss_temple', 'boss_darklord'] },
+        ruins:     { names: ['KRİSTAL GÖZCÜ', 'ASTRAL YUTUCU', 'KARANLIK LORD'], accent: ['#a78bfa', '#d946ef', '#dc2626'], types: ['ruins_astral', 'ruins_astral', 'dark_lord'], sprites: ['boss_ruins', 'boss_ruins', 'boss_darklord'] },
+        graveyard: { names: ['MEZAR BEKÇİSİ', 'KEMİK KRALİÇESİ', 'ÖLÜLER EFENDİSİ'], accent: ['#a3e635', '#22d3ee', '#84cc16'], types: ['graveyard_necro', 'graveyard_necro', 'graveyard_necro'], sprites: ['boss_graveyard', 'boss_graveyard', 'boss_graveyard'] },
+        volcano:   { names: ['MAGMA DEVİ', 'KÜL EJDERİ', 'CEHENNEM HÜKÜMDARI'], accent: ['#fb923c', '#f97316', '#ef4444'], types: ['volcano_magma', 'volcano_magma', 'volcano_magma'], sprites: ['boss_volcano', 'boss_volcano', 'boss_volcano'] }
       };
 
       const BIOME_SHRINES = {
@@ -1300,10 +1300,10 @@
       // Sıralı harita açma kuralları: Önceki harita 3/3 VEYA özel görev!
       const BIOME_UNLOCKS = {
         forest:    { prev: null,        questLabel: () => '', checkQuest: () => true },
-        temple:    { prev: 'forest',    questLabel: (st) => `Orman 3/3 veya İskelet ${(st.killsByType.skeleton || 0)}/400`, checkQuest: (st) => (st.killsByType.skeleton || 0) >= 400 },
-        ruins:     { prev: 'temple',    questLabel: (st) => `Tapınak 3/3 veya Örümcek ${(st.killsByType.spider || 0)}/500`, checkQuest: (st) => (st.killsByType.spider || 0) >= 500 },
-        graveyard: { prev: 'ruins',     questLabel: (st) => `Harabeler 3/3 veya Hayalet ${(st.killsByType.wraith || 0)}/400`, checkQuest: (st) => (st.killsByType.wraith || 0) >= 400 },
-        volcano:   { prev: 'graveyard', questLabel: (st) => `Mezarlık 3/3 veya 10 Boss (${st.bossKills}/10)`, checkQuest: (st) => (st.bossKills || 0) >= 10 }
+        temple:    { prev: 'forest',    questLabel: (st) => `Orman 3/3 veya İskelet ${(st.killsByType.skeleton || 0)}/2000`, checkQuest: (st) => (st.killsByType.skeleton || 0) >= 2000 },
+        ruins:     { prev: 'temple',    questLabel: (st) => `Tapınak 3/3 veya Örümcek ${(st.killsByType.spider || 0)}/2000`, checkQuest: (st) => (st.killsByType.spider || 0) >= 2000 },
+        graveyard: { prev: 'ruins',     questLabel: (st) => `Harabeler 3/3 veya Hayalet ${(st.killsByType.wraith || 0)}/2000`, checkQuest: (st) => (st.killsByType.wraith || 0) >= 2000 },
+        volcano:   { prev: 'graveyard', questLabel: (st) => `Mezarlık 3/3 veya 30 Boss (${st.bossKills || 0}/30)`, checkQuest: (st) => (st.bossKills || 0) >= 30 }
       };
 
       function isBiomeUnlocked(id) {
@@ -1333,15 +1333,15 @@
       };
 
       const CHARACTERS = [
-        { id: 'shadow', name: 'Gölge Avcısı', race: 'İnsan', startWeapon: 'dagger', cost: 0, runeColor: '#38bdf8', desc: 'Dengeli gölge suikastçısı. +%8 Hareket Hızı.', apply: (s) => { s.moveSpeed *= 1.08; } },
-        { id: 'pyro', name: 'Kızıl Büyücü', race: 'Yüksek Elf', startWeapon: 'fireball', cost: 20, runeColor: '#f97316', desc: '+%16 Tüm Silah Hasarı & +%10 Alan.', apply: (s) => { s.damageMult += 0.16; s.areaMult += 0.10; } },
-        { id: 'dwarf', name: 'Demir Rün Ustası', race: 'Cüce', startWeapon: 'axe', cost: 25, runeColor: '#38bdf8', desc: '+40 Maks Can & +4 Zırh.', apply: (s, p) => { p.maxHp += 40; p.hp += 40; s.armor += 4; } },
-        { id: 'knight', name: 'Lanetli Şövalye', race: 'Kadim Hortlak', startWeapon: 'scythe', cost: 30, runeColor: '#a855f7', desc: '+%18 Alan & +2 Zırh.', apply: (s) => { s.areaMult += 0.18; s.armor += 2; } },
-        { id: 'vampire', name: 'Kan Gezgini', race: 'Vampir', startWeapon: 'whip', cost: 35, runeColor: '#ef4444', desc: '+%9 Can Çalma & +%10 Hız.', apply: (s) => { s.lifesteal += 0.09; s.moveSpeed *= 1.10; } },
-        { id: 'monk', name: 'Yıldırım Keşişi', race: 'Yarı-İblis', startWeapon: 'lightning', cost: 40, runeColor: '#38bdf8', desc: '+%15 Saldırı Hızı & +%12 Kritik.', apply: (s) => { s.attackSpeed += 0.15; s.critChance += 0.12; } },
-        { id: 'necro', name: 'Kemik Çağırıcı', race: 'Ölü Büyücü', startWeapon: 'bone', cost: 45, runeColor: '#a3e635', desc: '+%25 XP Kazancı & +%10 Hasar.', apply: (s) => { s.xpMult += 0.25; s.damageMult += 0.10; } },
-        { id: 'ranger', name: 'Ay Okçusu', race: 'Orman Elfi', startWeapon: 'arrows', cost: 50, runeColor: '#c4b5fd', desc: '+1 Ekstra Mermi & +%10 Hareket Hızı.', apply: (s) => { s.bonusProj += 1; s.moveSpeed *= 1.10; } },
-        { id: 'paladin', name: 'Işık Paladini', race: 'Kutsal İnsan', startWeapon: 'hammer', cost: 55, runeColor: '#facc15', desc: '+30 Can, +%6 Kaçınma & +1 Can/sn.', apply: (s, p) => { p.maxHp += 30; p.hp += 30; s.dodge += 0.06; s.regen += 1; } }
+        { id: 'shadow', name: 'Gölge Avcısı', race: 'İnsan', startWeapon: 'dagger', cost: 0, runeColor: '#38bdf8', desc: 'Dengeli gölge suikastçısı. +%8 Hareket Hızı.', req: null, apply: (s) => { s.moveSpeed *= 1.08; } },
+        { id: 'pyro', name: 'Kızıl Büyücü', race: 'Yüksek Elf', startWeapon: 'fireball', cost: 20, runeColor: '#f97316', desc: '+%16 Tüm Silah Hasarı & +%10 Alan.', req: { label: (st) => `İskelet ${(st.killsByType.skeleton || 0)}/300`, check: (st) => (st.killsByType.skeleton || 0) >= 300 }, apply: (s) => { s.damageMult += 0.16; s.areaMult += 0.10; } },
+        { id: 'dwarf', name: 'Demir Rün Ustası', race: 'Cüce', startWeapon: 'axe', cost: 25, runeColor: '#38bdf8', desc: '+40 Maks Can & +4 Zırh.', req: { label: (st) => `Golem ${(st.killsByType.golem || 0)}/150`, check: (st) => (st.killsByType.golem || 0) >= 150 }, apply: (s, p) => { p.maxHp += 40; p.hp += 40; s.armor += 4; } },
+        { id: 'knight', name: 'Lanetli Şövalye', race: 'Kadim Hortlak', startWeapon: 'scythe', cost: 30, runeColor: '#a855f7', desc: '+%18 Alan & +2 Zırh.', req: { label: (st) => `Örümcek ${(st.killsByType.spider || 0)}/500`, check: (st) => (st.killsByType.spider || 0) >= 500 }, apply: (s) => { s.areaMult += 0.18; s.armor += 2; } },
+        { id: 'vampire', name: 'Kan Gezgini', race: 'Vampir', startWeapon: 'whip', cost: 35, runeColor: '#ef4444', desc: '+%9 Can Çalma & +%10 Hız.', req: { label: (st) => `Yarasa ${(st.killsByType.bat || 0)}/400`, check: (st) => (st.killsByType.bat || 0) >= 400 }, apply: (s) => { s.lifesteal += 0.09; s.moveSpeed *= 1.10; } },
+        { id: 'monk', name: 'Yıldırım Keşişi', race: 'Yarı-İblis', startWeapon: 'lightning', cost: 40, runeColor: '#38bdf8', desc: '+%15 Saldırı Hızı & +%12 Kritik.', req: { label: (st) => `Kurt ${(st.killsByType.wolf || 0)}/300`, check: (st) => (st.killsByType.wolf || 0) >= 300 }, apply: (s) => { s.attackSpeed += 0.15; s.critChance += 0.12; } },
+        { id: 'necro', name: 'Kemik Çağırıcı', race: 'Ölü Büyücü', startWeapon: 'bone', cost: 45, runeColor: '#a3e635', desc: '+%25 XP Kazancı & +%10 Hasar.', req: { label: (st) => `Hayalet ${(st.killsByType.wraith || 0)}/400`, check: (st) => (st.killsByType.wraith || 0) >= 400 }, apply: (s) => { s.xpMult += 0.25; s.damageMult += 0.10; } },
+        { id: 'ranger', name: 'Ay Okçusu', race: 'Orman Elfi', startWeapon: 'arrows', cost: 50, runeColor: '#c4b5fd', desc: '+1 Ekstra Mermi & +%10 Hareket Hızı.', req: { label: (st) => `Rün Gözü ${(st.killsByType.rune_eye || 0)}/250`, check: (st) => (st.killsByType.rune_eye || 0) >= 250 }, apply: (s) => { s.bonusProj += 1; s.moveSpeed *= 1.10; } },
+        { id: 'paladin', name: 'Işık Paladini', race: 'Kutsal İnsan', startWeapon: 'hammer', cost: 55, runeColor: '#facc15', desc: '+30 Can, +%6 Kaçınma & +1 Can/sn.', req: { label: (st) => `Boss ${st.bossKills || 0}/10`, check: (st) => (st.bossKills || 0) >= 10 }, apply: (s, p) => { p.maxHp += 30; p.hp += 30; s.dodge += 0.06; s.regen += 1; } }
       ];
 
       const WEAPONS_DEF = {
@@ -1510,7 +1510,7 @@
       };
 
       const Sound = {
-        ctx: null, ambOsc: null, ambGain: null, lastPlay: {},
+        ctx: null, ambAudio: null, lastPlay: {},
         init() {
           if (!this.ctx) {
             const AC = window.AudioContext || window.webkitAudioContext;
@@ -1520,20 +1520,16 @@
           this.syncAmbient();
         },
         syncAmbient() {
-          if (!this.ctx) return;
           if (save.settings.ambient) {
-            if (!this.ambOsc) {
-              const o = this.ctx.createOscillator(), g = this.ctx.createGain(), f = this.ctx.createBiquadFilter();
-              o.type = 'sawtooth'; o.frequency.value = 54;
-              f.type = 'lowpass'; f.frequency.value = 140;
-              g.gain.value = 0.032;
-              o.connect(f); f.connect(g); g.connect(this.ctx.destination);
-              o.start();
-              this.ambOsc = o; this.ambGain = g;
+            if (!this.ambAudio) {
+              const a = new Audio('./assets/audio/ambient.mp3');
+              a.loop = true;
+              a.volume = 0.36;
+              this.ambAudio = a;
             }
-          } else if (this.ambOsc) {
-            try { this.ambOsc.stop(); } catch (e) {}
-            this.ambOsc = null; this.ambGain = null;
+            if (this.ambAudio.paused) this.ambAudio.play().catch(() => {});
+          } else if (this.ambAudio) {
+            try { this.ambAudio.pause(); } catch (e) {}
           }
         },
         play(type) {
@@ -1571,6 +1567,9 @@
           } catch (e) {}
         }
       };
+
+      window.addEventListener('pointerdown', () => Sound.init(), { once: true });
+      window.addEventListener('keydown', () => Sound.init(), { once: true });
 
       // =========================================================================
       // 5. PAINTED SPRITE & TEXTURE ASSET LOADER + HERO RENDERER
@@ -1891,6 +1890,102 @@
             }
           });
         }
+
+        // DISTINCT BIOME BOSS SPRITES (160x160 Handcrafted Dark Fantasy Bosses)
+        // 1. Forest Boss: Çürük Kök Kadimi (Ancient Twisted Treant with Venom Spores)
+        ART.sprites.boss_forest = makeSpriteCanvas(160, (g) => {
+          g.lineJoin = 'round'; g.lineCap = 'round';
+          // Twisted root legs & thorny bark torso
+          const bG = g.createLinearGradient(-44, -54, 44, 54);
+          bG.addColorStop(0, '#3f2e1d'); bG.addColorStop(0.5, '#1f2e1a'); bG.addColorStop(1, '#141a10');
+          g.fillStyle = bG; g.strokeStyle = '#090b0f'; g.lineWidth = 4;
+          g.beginPath(); g.moveTo(-46, 48); g.lineTo(-34, -18); g.lineTo(-56, -42); g.lineTo(-26, -32); g.lineTo(-14, -60); g.lineTo(0, -38); g.lineTo(14, -60); g.lineTo(26, -32); g.lineTo(56, -42); g.lineTo(34, -18); g.lineTo(46, 48); g.lineTo(18, 36); g.lineTo(0, 52); g.lineTo(-18, 36); g.closePath(); g.fill(); g.stroke();
+          // Mossy shoulders & toxic spore sacs
+          g.fillStyle = '#166534'; g.beginPath(); g.ellipse(-30, -14, 18, 10, -0.3, 0, Math.PI * 2); g.ellipse(30, -14, 18, 10, 0.3, 0, Math.PI * 2); g.fill(); g.stroke();
+          g.fillStyle = '#84cc16'; g.beginPath(); g.arc(-34, -16, 7, 0, Math.PI * 2); g.arc(34, -16, 7, 0, Math.PI * 2); g.arc(0, 14, 11, 0, Math.PI * 2); g.fill();
+          // Glowing venomous eyes & jagged maw
+          g.fillStyle = '#4ade80'; g.beginPath(); g.moveTo(-18, -14); g.lineTo(-6, -8); g.lineTo(-16, -2); g.closePath(); g.moveTo(18, -14); g.lineTo(6, -8); g.lineTo(16, -2); g.closePath(); g.fill();
+        });
+
+        // 2. Temple Boss: Güneşsiz Rahip / Altın Mumya Kral (Radiant Solar Pharaoh)
+        ART.sprites.boss_temple = makeSpriteCanvas(160, (g) => {
+          g.lineJoin = 'round';
+          // Radiant golden sun halo
+          g.strokeStyle = '#f59e0b'; g.lineWidth = 4;
+          g.beginPath(); g.arc(0, -28, 34, 0, Math.PI * 2); g.stroke();
+          for (let i = 0; i < 8; i++) {
+            const a = (Math.PI * 2 / 8) * i;
+            g.beginPath(); g.moveTo(Math.cos(a) * 34, -28 + Math.sin(a) * 34); g.lineTo(Math.cos(a) * 48, -28 + Math.sin(a) * 48); g.stroke();
+          }
+          // Royal temple robes & golden pauldrons
+          const rG = g.createLinearGradient(0, -34, 0, 56);
+          rG.addColorStop(0, '#78350f'); rG.addColorStop(0.55, '#451a03'); rG.addColorStop(1, '#1c1917');
+          g.fillStyle = rG; g.strokeStyle = '#090b0f'; g.lineWidth = 4;
+          g.beginPath(); g.moveTo(-42, 52); g.lineTo(-32, -14); g.lineTo(32, -14); g.lineTo(42, 52); g.closePath(); g.fill(); g.stroke();
+          // Golden Pharaoh Nemes headdress & mask
+          g.fillStyle = '#eab308';
+          g.beginPath(); g.moveTo(-36, -6); g.lineTo(-22, -48); g.lineTo(22, -48); g.lineTo(36, -6); g.lineTo(22, 6); g.lineTo(-22, 6); g.closePath(); g.fill(); g.stroke();
+          g.fillStyle = '#1e293b'; g.beginPath(); g.ellipse(0, -20, 16, 19, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+          g.fillStyle = '#fef08a'; g.fillRect(-10, -24, 7, 4); g.fillRect(3, -24, 7, 4);
+          // Solar gem on chest
+          g.fillStyle = '#f97316'; g.beginPath(); g.moveTo(0, 6); g.lineTo(12, 22); g.lineTo(0, 38); g.lineTo(-12, 22); g.closePath(); g.fill(); g.stroke();
+        });
+
+        // 3. Ruins Boss: Kristal Gözcü / Astral Yutucu (Levitating Amethyst Entity)
+        ART.sprites.boss_ruins = makeSpriteCanvas(160, (g) => {
+          g.lineJoin = 'round';
+          // Orbiting crystal shards
+          g.fillStyle = '#c084fc'; g.strokeStyle = '#090b0f'; g.lineWidth = 3.5;
+          for (const [sx, sy] of [[-46, -24], [46, -24], [-42, 24], [42, 24]]) {
+            g.beginPath(); g.moveTo(sx, sy - 16); g.lineTo(sx + 10, sy); g.lineTo(sx, sy + 16); g.lineTo(sx - 10, sy); g.closePath(); g.fill(); g.stroke();
+          }
+          // Main faceted obsidian-amethyst body
+          const cG = g.createLinearGradient(-32, -56, 32, 54);
+          cG.addColorStop(0, '#f0abfc'); cG.addColorStop(0.45, '#7e22ce'); cG.addColorStop(1, '#1e1b4b');
+          g.fillStyle = cG; g.lineWidth = 4;
+          g.beginPath(); g.moveTo(0, -60); g.lineTo(34, -14); g.lineTo(24, 34); g.lineTo(0, 56); g.lineTo(-24, 34); g.lineTo(-34, -14); g.closePath(); g.fill(); g.stroke();
+          // Glowing Astral Eye
+          g.fillStyle = '#0f172a'; g.beginPath(); g.ellipse(0, -8, 18, 11, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+          g.fillStyle = '#38bdf8'; g.beginPath(); g.arc(0, -8, 7, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#ffffff'; g.beginPath(); g.arc(-2, -10, 2.5, 0, Math.PI * 2); g.fill();
+        });
+
+        // 4. Graveyard Boss: Kemik Kraliçesi / Ölüler Efendisi (Necro Bone Sovereign)
+        ART.sprites.boss_graveyard = makeSpriteCanvas(160, (g) => {
+          g.lineJoin = 'round';
+          // Tattered spectral cloak
+          const nG = g.createLinearGradient(0, -40, 0, 58);
+          nG.addColorStop(0, '#1e293b'); nG.addColorStop(0.6, '#0f172a'); nG.addColorStop(1, '#020617');
+          g.fillStyle = nG; g.strokeStyle = '#090b0f'; g.lineWidth = 4;
+          g.beginPath(); g.moveTo(-46, 52); g.lineTo(-36, -18); g.lineTo(36, -18); g.lineTo(46, 52); g.lineTo(22, 40); g.lineTo(0, 56); g.lineTo(-22, 40); g.closePath(); g.fill(); g.stroke();
+          // Jagged bone crown & skull visage
+          g.fillStyle = '#e2e8f0';
+          g.beginPath(); g.moveTo(-24, -26); g.lineTo(-28, -56); g.lineTo(-10, -38); g.lineTo(0, -62); g.lineTo(10, -38); g.lineTo(28, -56); g.lineTo(24, -26); g.closePath(); g.fill(); g.stroke();
+          g.beginPath(); g.ellipse(0, -18, 22, 20, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+          // Glowing necromantic cyan-lime eye sockets & soul core
+          g.fillStyle = '#090b0f'; g.beginPath(); g.arc(-8, -20, 6, 0, Math.PI * 2); g.arc(8, -20, 6, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#22d3ee'; g.beginPath(); g.arc(-8, -20, 3.2, 0, Math.PI * 2); g.arc(8, -20, 3.2, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#a3e635'; g.beginPath(); g.arc(0, 16, 12, 0, Math.PI * 2); g.fill();
+        });
+
+        // 5. Volcano Boss: Magma Devi / Cehennem Hükümdarı (Obsidian Lava Colossus)
+        ART.sprites.boss_volcano = makeSpriteCanvas(160, (g) => {
+          g.lineJoin = 'round';
+          // Massive curved demon horns
+          g.fillStyle = '#292524'; g.strokeStyle = '#090b0f'; g.lineWidth = 4;
+          g.beginPath(); g.moveTo(-22, -28); g.quadraticCurveTo(-56, -42, -46, -64); g.quadraticCurveTo(-32, -46, -12, -38); g.closePath(); g.fill(); g.stroke();
+          g.beginPath(); g.moveTo(22, -28); g.quadraticCurveTo(56, -42, 46, -64); g.quadraticCurveTo(32, -46, 12, -38); g.closePath(); g.fill(); g.stroke();
+          // Obsidian armored body with molten core
+          const mG = g.createLinearGradient(-44, -40, 44, 52);
+          mG.addColorStop(0, '#44403c'); mG.addColorStop(0.5, '#1c1917'); mG.addColorStop(1, '#0c0a09');
+          g.fillStyle = mG;
+          g.beginPath(); g.moveTo(-48, 44); g.lineTo(-52, -16); g.lineTo(-24, -42); g.lineTo(24, -42); g.lineTo(52, -16); g.lineTo(48, 44); g.lineTo(0, 56); g.closePath(); g.fill(); g.stroke();
+          // Blazing molten furnace cracks & eyes
+          const fG = g.createRadialGradient(0, 8, 3, 0, 8, 24);
+          fG.addColorStop(0, '#fef08a'); fG.addColorStop(0.5, '#f97316'); fG.addColorStop(1, '#991b1b');
+          g.fillStyle = fG; g.beginPath(); g.moveTo(0, -10); g.lineTo(20, 10); g.lineTo(0, 32); g.lineTo(-20, 10); g.closePath(); g.fill();
+          g.fillStyle = '#fde047'; g.beginPath(); g.moveTo(-18, -26); g.lineTo(-6, -20); g.lineTo(-16, -16); g.closePath(); g.moveTo(18, -26); g.lineTo(6, -20); g.lineTo(16, -16); g.closePath(); g.fill();
+        });
       }
 
       function imgReady(img) {
@@ -2480,20 +2575,30 @@
               card.onclick = () => { save.selectedChar = ch.id; persistSave(); renderMainMenu(); };
               card.appendChild(btn);
             } else {
+              const reqMet = !ch.req || ch.req.check(save.stats);
               const btn = document.createElement('button');
-              btn.className = 'btn-buy-crystal';
-              btn.disabled = save.crystals < ch.cost;
-              btn.innerHTML = `${SVG.crystal} ${ch.cost} AÇ`;
-              btn.onclick = (e) => {
-                e.stopPropagation();
-                if (save.crystals < ch.cost) return;
-                save.crystals -= ch.cost;
-                save.unlockedChars.push(ch.id);
-                if (!save.unlockedWeapons.includes(ch.startWeapon)) save.unlockedWeapons.push(ch.startWeapon);
-                save.selectedChar = ch.id;
-                persistSave(); Sound.init(); Sound.play('buy');
-                showToast(`${ch.name} açıldı!`); renderMainMenu();
-              };
+              if (!reqMet) {
+                btn.className = 'btn-buy-crystal';
+                btn.disabled = true;
+                btn.style.fontSize = '0.7rem';
+                btn.style.opacity = '0.78';
+                btn.innerHTML = `🔒 ${ch.req.label(save.stats)}`;
+                card.onclick = () => showToast(`${ch.name} için önce: ${ch.req.label(save.stats)} (sonra ${ch.cost} Kristal)`);
+              } else {
+                btn.className = 'btn-buy-crystal';
+                btn.disabled = save.crystals < ch.cost;
+                btn.innerHTML = `${SVG.crystal} ${ch.cost} AÇ`;
+                btn.onclick = (e) => {
+                  e.stopPropagation();
+                  if (save.crystals < ch.cost) return;
+                  save.crystals -= ch.cost;
+                  save.unlockedChars.push(ch.id);
+                  if (!save.unlockedWeapons.includes(ch.startWeapon)) save.unlockedWeapons.push(ch.startWeapon);
+                  save.selectedChar = ch.id;
+                  persistSave(); Sound.init(); Sound.play('buy');
+                  showToast(`${ch.name} açıldı!`); renderMainMenu();
+                };
+              }
               card.appendChild(btn);
             }
             grid.appendChild(card);
@@ -2674,7 +2779,7 @@
           books: [],
           axeAngle: 0,
           itemsCollected: [],
-          enemies: [], projectiles: [], enemyProjectiles: [], gems: [], particles: [], floatingTexts: [], effects: [], meteors: [], bossBlasts: [], motes,
+          enemies: [], projectiles: [], enemyProjectiles: [], gems: [], particles: [], floatingTexts: [], effects: [], meteors: [], bossBlasts: [], bossPools: [], motes,
           spawnTimer: 0,
           hudTimer: 0
         };
@@ -2685,7 +2790,7 @@
       }
 
       function getNextChestCost(st) {
-        return Math.round((25 + st.chestsOpened * 14) * (1 + (st.stage - 1) * 0.45));
+        return Math.round(25 * Math.pow(1.5, st.chestsOpened));
       }
 
       function spawnChestInState(st, minD = 320, maxD = 920) {
@@ -2741,6 +2846,7 @@
         game.stageElapsed = 0;
         game.stageCleared = false;
         game.bossSpawned = false;
+        game.spawnTimer = 0;
         game.boss = null;
         game.activeMiniBoss = null;
         game.swarm1 = false; game.swarm2 = false; game.swarmTimer = 0;
@@ -2757,6 +2863,7 @@
         game.enemyProjectiles = [];
         game.meteors = [];
         game.bossBlasts = [];
+        game.bossPools = [];
         game.portalFlash = 1.0;
 
         // Oyuncu tüm statları, silahları ve kitaplarıyla devam eder + %25 can yeniler
@@ -2998,6 +3105,7 @@
         if (enemy.isBoss) {
           game.boss = null;
           game.bossBlasts = [];
+          game.bossPools = [];
           ui.finalBossBarUnit.style.display = 'none';
           save.stats.bossKills++;
           // Dengeli kristal odulu (daha anlamli ilerleme)
@@ -3039,6 +3147,7 @@
 
           // Activate Portal at Ritual Area (bossSpawned = false so Portal renders & triggers!)
           game.bossSpawned = false;
+          game.spawnTimer = 0;
           const pa = Math.random() * Math.PI * 2;
           game.ritual = { x: game.player.x + Math.cos(pa) * 230, y: game.player.y + Math.sin(pa) * 230, r: 82, progress: 0, triggered: false };
           game.stageCleared = true;
@@ -3179,8 +3288,8 @@
 
       function spawnMerchant() {
         const p = game.player, a = Math.random() * Math.PI * 2, d = 280 + Math.random() * 140;
-        game.merchant = { x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, r: 34, pulse: 0, rerollCost: 15, offers: rollMerchantOffers() };
-        showToast('Gezgin Satıcı haritada belirdi! (1 eşya hakkı)');
+        game.merchant = { x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, r: 62, progress: 0, pulse: 0, rerollCost: 15, offers: rollMerchantOffers() };
+        showToast('Gezgin Satıcı haritada belirdi! (Yanında 1.5s bekle)');
         Sound.play('gold');
       }
 
@@ -3217,16 +3326,19 @@
         const idx = Math.min(game.stage - 1, bDef.names.length - 1);
         const bossName = bDef.names[idx] + (game.mode === 'endless' ? ` (DÖNGÜ ${game.stage})` : ` • AŞAMA ${game.stage}`);
         const bossAccent = bDef.accent[idx] || '#dc2626';
+        const bossType = (bDef.types && bDef.types[idx]) || 'dark_lord';
+        const bossSprite = (bDef.sprites && bDef.sprites[idx]) || 'boss_darklord';
         const baseHp = Math.round(7500 * pwr * game.diff.hp);
         const baseDmg = Math.round(36 * pwr * game.diff.dmg);
 
         const boss = {
-          name: bossName, x: bx, y: by, r: 48 + Math.min(8, (game.stage - 1) * 4),
+          name: bossName, bossType, bossSprite, x: bx, y: by, r: 48 + Math.min(8, (game.stage - 1) * 4),
           hp: baseHp, maxHp: baseHp, armor: 4 * game.stage,
           speed: 96 * (1 + (game.stage - 1) * 0.09),
           dmg: baseDmg, color: '#1c1917', accent: bossAccent, hitFlash: 0, isBoss: true, isMiniBoss: false,
           spawnIntro: 1.25, // Dogarken hasar vermez ve saldirmaz!
           enraged: false, secondRingTimer: 0, summonCd: 11,
+          beamAngle: 0, blinkX: bx, blinkY: by,
           attackTimer: 1.6, state: 'chase', stateTimer: 0, dashVx: 0, dashVy: 0, dashAngle: 0, slamR: 170 + (game.stage - 1) * 14
         };
         game.boss = boss; game.enemies.push(boss);
@@ -3599,9 +3711,10 @@
       };
       ui.closeShopBtn.onclick = () => {
         if (game.merchant) {
+          game.merchant.progress = 0;
           const p = game.player, a = Math.atan2(p.y - game.merchant.y, p.x - game.merchant.x);
-          p.x = game.merchant.x + Math.cos(a) * (game.merchant.r + p.r + 26);
-          p.y = game.merchant.y + Math.sin(a) * (game.merchant.r + p.r + 26);
+          p.x = game.merchant.x + Math.cos(a) * (game.merchant.r + p.r + 22);
+          p.y = game.merchant.y + Math.sin(a) * (game.merchant.r + p.r + 22);
         }
         ui.merchantScreen.classList.remove('active'); game.state = 'playing';
       };
@@ -3837,7 +3950,18 @@
 
         if (game.merchant) {
           game.merchant.pulse += dt * 2.5;
-          if (Math.hypot(p.x - game.merchant.x, p.y - game.merchant.y) < game.merchant.r + p.r) { openMerchant(); return; }
+          const md = Math.hypot(p.x - game.merchant.x, p.y - game.merchant.y);
+          if (md <= game.merchant.r) {
+            game.merchant.progress = (game.merchant.progress || 0) + dt;
+            if (Math.random() < 0.3) spawnParticles(game.merchant.x + (Math.random() - 0.5) * 24, game.merchant.y - 6, '#facc15', 1, 50);
+            if (game.merchant.progress >= 1.5) {
+              game.merchant.progress = 0;
+              openMerchant();
+              return;
+            }
+          } else if (game.merchant.progress > 0) {
+            game.merchant.progress = Math.max(0, game.merchant.progress - dt * 1.8);
+          }
         }
 
         for (let i = game.magnets.length - 1; i >= 0; i--) {
@@ -3850,7 +3974,7 @@
           }
         }
 
-        // Fixed Biome Gold Chests (stand 2s + pay Gold -> Free Relic + 4.5% Luck!)
+        // Fixed Biome Gold Chests (stand 1.5s + pay Gold -> Free Relic + 4.5% Luck!)
         for (let i = 0; i < game.chests.length; i++) {
           const ch = game.chests[i];
           ch.pulse += dt * 2.5;
@@ -3859,9 +3983,9 @@
           if (cd <= ch.r && game.gold >= ch.cost) {
             ch.progress += dt;
             if (Math.random() < 0.35) spawnParticles(ch.x + (Math.random() - 0.5) * 24, ch.y - 8, '#facc15', 1, 55);
-            if (ch.progress >= 2.0) {
+            if (ch.progress >= 1.5) {
               game.gold -= ch.cost;
-              ch.opened = true; ch.progress = 2.0;
+              ch.opened = true; ch.progress = 1.5;
               game.effects.push({ type: 'ring', x: ch.x, y: ch.y, r: 0, maxR: 110, color: '#facc15', life: 0.42, maxLife: 0.42 });
               spawnParticles(ch.x, ch.y - 8, '#fde047', 22, 160);
               openChestLootModal(ch);
@@ -3872,20 +3996,22 @@
           }
         }
 
-        // ESCALATING SPAWN RATE EVERY MINUTE + 12% FASTER EACH STAGE (+ 80% REDUCED DURING BOSS)
+        // ESCALATING SPAWN RATE EVERY MINUTE + 12% FASTER EACH STAGE
+        // Normal: %100 | Boss aktifken: 1. Aşama %20, 2. Aşama %30, 3+ Aşama %40!
         if (!game.stageCleared) {
           const mins = (game.mode === 'endless' ? game.elapsed : game.stageElapsed) / 60;
+          const effMins = mins + (game.stage - 1) * 1.25;
           const isSw = !game.bossSpawned && game.swarmTimer > 0;
           const stageSpawnMult = Math.pow(1.12, game.stage - 1); // Her aşamada +%12 daha hızlı doğuş!
-          const baseInterval = Math.max(0.13, 0.94 * Math.pow(0.75, mins)) / (game.diff.spawn * stageSpawnMult);
-          // Boss savasinda dusmanlar yok olmaz, %80 azaltilmis (%20 hizda) dogmaya devam eder!
-          const rate = game.bossSpawned ? (baseInterval * 5.0) : (baseInterval * (isSw ? 0.42 : 1));
-          const baseCap = Math.min(240, Math.round((72 + mins * 24) * stageSpawnMult * (isSw ? 1.35 : 1)));
-          const cap = game.bossSpawned ? Math.max(18, Math.round(baseCap * 0.25)) : baseCap;
+          const baseInterval = Math.max(0.12, 0.94 * Math.pow(0.75, effMins)) / (game.diff.spawn * stageSpawnMult);
+          const bossSpawnPct = game.stage <= 1 ? 0.20 : (game.stage === 2 ? 0.30 : 0.40);
+          const rate = game.bossSpawned ? (baseInterval / bossSpawnPct) : (baseInterval * (isSw ? 0.42 : 1));
+          const baseCap = Math.min(250, Math.round((72 + effMins * 24) * stageSpawnMult * (isSw ? 1.35 : 1)));
+          const cap = game.bossSpawned ? Math.max(18, Math.round(baseCap * bossSpawnPct)) : baseCap;
           game.spawnTimer -= dt;
           if (game.spawnTimer <= 0 && game.enemies.length < cap) {
             game.spawnTimer = rate;
-            const batch = game.bossSpawned ? 1 : Math.min(6, (isSw ? 2 : 1) + Math.floor(mins * 0.75));
+            const batch = game.bossSpawned ? 1 : Math.min(6, (isSw ? 2 : 1) + Math.floor(effMins * 0.72));
             for (let i = 0; i < batch && game.enemies.length < cap; i++) spawnEnemy();
           }
         }
@@ -3918,6 +4044,18 @@
             spawnParticles(bl.x, bl.y, bl.color || '#ef4444', 12, 160);
             addShake(5);
             if (Math.hypot(p.x - bl.x, p.y - bl.y) <= bl.r + p.r) damagePlayer(bl.dmg);
+          }
+        }
+
+        // Lingering Boss Toxic/Magma Pools
+        for (let i = game.bossPools.length - 1; i >= 0; i--) {
+          const pl = game.bossPools[i];
+          pl.life -= dt;
+          pl.tick = (pl.tick || 0) - dt;
+          if (pl.life <= 0) { game.bossPools.splice(i, 1); continue; }
+          if (pl.tick <= 0 && Math.hypot(p.x - pl.x, p.y - pl.y) <= pl.r + p.r * 0.6) {
+            pl.tick = 0.55;
+            damagePlayer(pl.dmg);
           }
         }
 
@@ -4022,6 +4160,16 @@
 
         for (let i = game.enemyProjectiles.length - 1; i >= 0; i--) {
           const ep = game.enemyProjectiles[i];
+          if (ep.homing) {
+            const toA = Math.atan2(p.y - ep.y, p.x - ep.x);
+            const curA = Math.atan2(ep.vy, ep.vx);
+            let diff = toA - curA;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            const spd = Math.hypot(ep.vx, ep.vy) || 180;
+            const na = curA + Math.max(-ep.homing * dt, Math.min(ep.homing * dt, diff));
+            ep.vx = Math.cos(na) * spd; ep.vy = Math.sin(na) * spd;
+          }
           ep.x += ep.vx * dt; ep.y += ep.vy * dt; ep.life -= dt;
           if (ep.life <= 0) { game.enemyProjectiles.splice(i, 1); continue; }
           const dx = ep.x - p.x, dy = ep.y - p.y, rr = ep.r + p.r;
@@ -4128,8 +4276,71 @@
           b.x += (dx / dist) * b.speed * dt; b.y += (dy / dist) * b.speed * dt;
           b.attackTimer -= dt;
           if (b.attackTimer <= 0) {
+            const p = game.player;
             const r = Math.random();
-            if (r < 0.28) {
+            // 38% chance for this Boss's UNIQUE SIGNATURE SPECIAL ATTACK!
+            if (r < 0.38) {
+              if (b.bossType === 'forest_root') {
+                // ZEHİRLİ SPOR HAVUZLARI + Zehir Yaylımı
+                const pools = b.enraged ? 4 : 3;
+                for (let k = 0; k < pools; k++) {
+                  const a = Math.random() * Math.PI * 2, d = k === 0 ? 25 : 85 + Math.random() * 120;
+                  game.bossPools.push({ x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, r: 64, dmg: Math.round(b.dmg * 0.45), color: '#4ade80', life: 5.5, maxLife: 5.5, tick: 0.4 });
+                }
+                const baseA = Math.atan2(dy, dx);
+                for (let k = -2; k <= 2; k++) {
+                  const a = baseA + k * 0.24;
+                  game.enemyProjectiles.push({ x: b.x, y: b.y, vx: Math.cos(a) * 235, vy: Math.sin(a) * 235, r: 9, dmg: Math.round(b.dmg * 0.6), color: '#84cc16', life: 2.8 });
+                }
+                addFloat(b.x, b.y - b.r - 12, 'ZEHİR SPORLARI!', '#4ade80', 13);
+                b.attackTimer = 2.0 * cdMult;
+              } else if (b.bossType === 'temple_sun' || (b.bossType === 'dark_lord' && b.enraged)) {
+                // DÖNEN GÜNEŞ / KARANLIK LAZER IŞINI (4 kollu)
+                b.state = 'telegraph_beam';
+                b.stateTimer = b.enraged ? 0.72 : 0.85;
+                b.beamAngle = Math.atan2(dy, dx) + 0.35;
+                addFloat(b.x, b.y - b.r - 12, b.bossType === 'temple_sun' ? 'GÜNEŞ IŞINI!' : 'KARANLIK IŞIN!', b.accent, 13);
+              } else if (b.bossType === 'ruins_astral') {
+                // ASTRAL IŞINLANMA + 8'Lİ KRİSTAL PATLAMASI
+                const ba = Math.atan2(p.y - b.y, p.x - b.x) + (Math.random() - 0.5) * 1.4;
+                b.blinkX = p.x + Math.cos(ba) * 185;
+                b.blinkY = p.y + Math.sin(ba) * 185;
+                b.state = 'telegraph_blink';
+                b.stateTimer = b.enraged ? 0.58 : 0.72;
+                addFloat(b.x, b.y - b.r - 12, 'ASTRAL IŞINLANMA!', '#c084fc', 13);
+              } else if (b.bossType === 'graveyard_necro') {
+                // RUH KÜRELERİ (Güdümlü) + İSKELET ÇAĞIRMA
+                const orbs = b.enraged ? 5 : 4;
+                for (let k = 0; k < orbs; k++) {
+                  const a = (Math.PI * 2 / orbs) * k + game.elapsed;
+                  game.enemyProjectiles.push({ x: b.x, y: b.y, vx: Math.cos(a) * 175, vy: Math.sin(a) * 175, r: 10, dmg: Math.round(b.dmg * 0.65), color: '#22d3ee', life: 3.4, homing: 1.55 });
+                }
+                for (let k = 0; k < 2; k++) spawnEnemy('skeleton');
+                addFloat(b.x, b.y - b.r - 12, 'RUH SÜRÜSÜ!', '#22d3ee', 13);
+                b.attackTimer = 2.1 * cdMult;
+              } else if (b.bossType === 'volcano_magma') {
+                // VOLKANİK METEOR YAĞMURU + LAV HAVUZU
+                const zones = b.enraged ? 7 : 5;
+                for (let k = 0; k < zones; k++) {
+                  const a = (Math.PI * 2 / zones) * k + Math.random() * 0.4;
+                  const d = k === 0 ? 18 : 75 + Math.random() * 130;
+                  const tx = p.x + Math.cos(a) * d, ty = p.y + Math.sin(a) * d;
+                  game.bossBlasts.push({ x: tx, y: ty, r: 66, dmg: Math.round(b.dmg * 1.0), color: '#f97316', timer: 0.75 + k * 0.08, maxTimer: 0.75 + k * 0.08 });
+                }
+                game.bossPools.push({ x: b.x, y: b.y, r: 75, dmg: Math.round(b.dmg * 0.45), color: '#f97316', life: 5.0, maxLife: 5.0, tick: 0.4 });
+                Sound.play('meteor');
+                addFloat(b.x, b.y - b.r - 12, 'METEOR YAĞMURU!', '#fb923c', 13);
+                b.attackTimer = 2.0 * cdMult;
+              } else {
+                // Dark Lord default signature: Shadow Barrage
+                const zones = (b.enraged ? 6 : 4) + (game.stage - 1);
+                for (let k = 0; k < zones; k++) {
+                  const a = Math.random() * Math.PI * 2, d = k === 0 ? 18 : 55 + Math.random() * 140;
+                  game.bossBlasts.push({ x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, r: 62, dmg: Math.round(b.dmg * 0.95), color: b.accent || '#dc2626', timer: 0.78, maxTimer: 0.78 });
+                }
+                b.attackTimer = 1.9 * cdMult;
+              }
+            } else if (r < 0.62) {
               // Spiral Ring (+ 2nd wave if enraged)
               const cnt = 14 + Math.min(8, game.stage * 2);
               for (let i = 0; i < cnt; i++) {
@@ -4138,16 +4349,7 @@
               }
               if (b.enraged) b.secondRingTimer = 0.30;
               b.attackTimer = Math.max(1.25, (2.0 - (game.stage - 1) * 0.15) * cdMult);
-            } else if (r < 0.54) {
-              // New Attack: Shadow / Flame Barrage zones around player
-              const p = game.player;
-              const zones = (b.enraged ? 6 : 4) + (game.stage - 1);
-              for (let k = 0; k < zones; k++) {
-                const a = Math.random() * Math.PI * 2, d = k === 0 ? 18 : 55 + Math.random() * 140;
-                game.bossBlasts.push({ x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, r: 62, dmg: Math.round(b.dmg * 0.95), color: b.accent || '#dc2626', timer: 0.78, maxTimer: 0.78 });
-              }
-              b.attackTimer = 1.9 * cdMult;
-            } else if (r < 0.78) {
+            } else if (r < 0.82) {
               b.state = 'telegraph_slam'; b.stateTimer = b.enraged ? 0.72 : 0.85;
             } else {
               b.state = 'telegraph_dash'; b.stateTimer = b.enraged ? 0.56 : 0.68;
@@ -4155,6 +4357,38 @@
               const spd = b.enraged ? 540 : 480;
               b.dashVx = Math.cos(ang) * spd; b.dashVy = Math.sin(ang) * spd; b.dashAngle = ang;
             }
+          }
+        } else if (b.state === 'telegraph_beam') {
+          b.stateTimer -= dt;
+          if (b.stateTimer <= 0) { b.state = 'beam'; b.stateTimer = b.enraged ? 2.4 : 2.0; addShake(8); }
+        } else if (b.state === 'beam') {
+          b.stateTimer -= dt;
+          b.beamAngle += (b.enraged ? 0.85 : 0.62) * dt;
+          // Check player collision against 4 rotating laser beams (length 420px)
+          const p = game.player;
+          for (let k = 0; k < 4; k++) {
+            const ang = b.beamAngle + (Math.PI / 2) * k;
+            const bx2 = b.x + Math.cos(ang) * 420, by2 = b.y + Math.sin(ang) * 420;
+            const vx = bx2 - b.x, vy = by2 - b.y, len2 = vx * vx + vy * vy;
+            const t = Math.max(0, Math.min(1, ((p.x - b.x) * vx + (p.y - b.y) * vy) / len2));
+            const px = b.x + t * vx, py = b.y + t * vy;
+            if (Math.hypot(p.x - px, p.y - py) < p.r + 12) { damagePlayer(Math.round(b.dmg * 0.85)); break; }
+          }
+          if (b.stateTimer <= 0) { b.state = 'chase'; b.attackTimer = 1.65 * cdMult; }
+        } else if (b.state === 'telegraph_blink') {
+          b.stateTimer -= dt;
+          if (b.stateTimer <= 0) {
+            spawnParticles(b.x, b.y, '#c084fc', 18, 160);
+            b.x = b.blinkX; b.y = b.blinkY;
+            spawnParticles(b.x, b.y, '#f0abfc', 22, 180);
+            game.effects.push({ type: 'ring', x: b.x, y: b.y, r: 0, maxR: 130, color: '#c084fc', life: 0.35, maxLife: 0.35 });
+            const cnt = b.enraged ? 12 : 8;
+            for (let i = 0; i < cnt; i++) {
+              const a = (Math.PI * 2 / cnt) * i;
+              game.enemyProjectiles.push({ x: b.x, y: b.y, vx: Math.cos(a) * 265, vy: Math.sin(a) * 265, r: 9, dmg: Math.round(b.dmg * 0.7), color: '#d946ef', life: 3.0 });
+            }
+            addShake(8);
+            b.state = 'chase'; b.attackTimer = 1.55 * cdMult;
           }
         } else if (b.state === 'telegraph_slam') {
           b.stateTimer -= dt;
@@ -4219,7 +4453,7 @@
           }
           ctx.strokeStyle = e.isBoss ? (e.accent || 'rgba(220,38,38,0.75)') : 'rgba(249,115,22,0.7)'; ctx.lineWidth = 2.6;
           ctx.beginPath(); ctx.arc(0, 12, e.r + 14, 0, Math.PI * 2); ctx.stroke();
-          const bSp = ART.sprites.boss_darklord;
+          const bSp = ART.sprites[e.bossSprite || 'boss_darklord'] || ART.sprites.boss_darklord;
           if (imgReady(bSp)) {
             const sz = e.r * 2.55;
             if (game.player.x < e.x) ctx.scale(-1, 1);
@@ -4397,9 +4631,9 @@
         if (!ch.opened) {
           if (ch.progress > 0) {
             ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4.2;
-            ctx.beginPath(); ctx.arc(0, 0, ch.r + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, ch.progress / 2)); ctx.stroke();
+            ctx.beginPath(); ctx.arc(0, 0, ch.r + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, ch.progress / 1.5)); ctx.stroke();
             ctx.font = '800 11px Inter, sans-serif'; ctx.fillStyle = '#fef08a'; ctx.textAlign = 'center';
-            ctx.fillText(`AÇILIYOR: ${(2 - ch.progress).toFixed(1)}s`, 0, -34);
+            ctx.fillText(`AÇILIYOR: ${(1.5 - ch.progress).toFixed(1)}s`, 0, -34);
           } else {
             ctx.font = '800 11px Inter, sans-serif';
             ctx.fillStyle = canAfford ? '#facc15' : '#fda4af';
@@ -4534,12 +4768,14 @@
           }
         }
 
-        // 3. Wandering Merchant
+        // 3. Wandering Merchant (1.5s stand-to-open ring)
         if (game.merchant) {
           const m = game.merchant;
-          const mg = ctx.createRadialGradient(m.x, m.y, 6, m.x, m.y, 78);
+          const mg = ctx.createRadialGradient(m.x, m.y, 6, m.x, m.y, m.r + 18);
           mg.addColorStop(0, 'rgba(245, 158, 11, 0.28)'); mg.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(m.x, m.y, 78, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(m.x, m.y, m.r + 18, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(250, 204, 21, 0.45)'; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]);
+          ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
           ctx.fillStyle = 'rgba(0,0,0,0.52)'; ctx.beginPath(); ctx.ellipse(m.x, m.y + 16, 18, 7, 0, 0, Math.PI * 2); ctx.fill();
           const mSp = ART.sprites.merchant;
           if (imgReady(mSp)) {
@@ -4549,8 +4785,15 @@
             ctx.beginPath(); ctx.arc(m.x, m.y, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
             ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(m.x + 14, m.y + 2, 5, 0, Math.PI * 2); ctx.fill();
           }
-          ctx.font = '700 11px Cinzel, serif'; ctx.fillStyle = '#fde68a'; ctx.textAlign = 'center';
-          ctx.fillText('GEZGİN SATICI', m.x, m.y - 44);
+          if (m.progress > 0) {
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4.2;
+            ctx.beginPath(); ctx.arc(m.x, m.y, m.r + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, m.progress / 1.5)); ctx.stroke();
+            ctx.font = '800 11px Inter, sans-serif'; ctx.fillStyle = '#fef08a'; ctx.textAlign = 'center';
+            ctx.fillText(`SATICI: ${(1.5 - m.progress).toFixed(1)}s`, m.x, m.y - 46);
+          } else {
+            ctx.font = '700 11px Cinzel, serif'; ctx.fillStyle = '#fde68a'; ctx.textAlign = 'center';
+            ctx.fillText('GEZGİN SATICI (1.5s)', m.x, m.y - 46);
+          }
         }
 
         // 4. Magnets & Pickups (Culled, no shadowBlur)
@@ -4575,7 +4818,15 @@
           }
         }
 
-        // 5. Boss / Mini-Boss & Meteor Telegraphs
+        // 5. Boss / Mini-Boss & Meteor Telegraphs + Toxic/Magma Pools
+        for (const pl of game.bossPools) {
+          const a = Math.min(1, pl.life / 1.0);
+          ctx.save(); ctx.globalAlpha = a;
+          ctx.fillStyle = pl.color === '#4ade80' ? 'rgba(74, 222, 128, 0.24)' : 'rgba(249, 115, 22, 0.26)';
+          ctx.strokeStyle = pl.color; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(pl.x, pl.y, pl.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
         for (const bObj of [game.boss, game.activeMiniBoss]) {
           if (!bObj) continue;
           if (bObj.state === 'telegraph_slam') {
@@ -4584,6 +4835,28 @@
           } else if (bObj.state === 'telegraph_dash') {
             ctx.strokeStyle = 'rgba(220, 38, 38, 0.55)'; ctx.lineWidth = 28;
             ctx.beginPath(); ctx.moveTo(bObj.x, bObj.y); ctx.lineTo(bObj.x + Math.cos(bObj.dashAngle) * 260, bObj.y + Math.sin(bObj.dashAngle) * 260); ctx.stroke();
+          } else if (bObj.state === 'telegraph_beam') {
+            ctx.save(); ctx.strokeStyle = bObj.accent || '#f59e0b'; ctx.globalAlpha = 0.45; ctx.lineWidth = 4; ctx.setLineDash([10, 8]);
+            for (let k = 0; k < 4; k++) {
+              const ang = bObj.beamAngle + (Math.PI / 2) * k;
+              ctx.beginPath(); ctx.moveTo(bObj.x, bObj.y); ctx.lineTo(bObj.x + Math.cos(ang) * 420, bObj.y + Math.sin(ang) * 420); ctx.stroke();
+            }
+            ctx.restore();
+          } else if (bObj.state === 'beam') {
+            ctx.save(); ctx.lineCap = 'round';
+            for (let k = 0; k < 4; k++) {
+              const ang = bObj.beamAngle + (Math.PI / 2) * k;
+              const ex = bObj.x + Math.cos(ang) * 420, ey = bObj.y + Math.sin(ang) * 420;
+              ctx.strokeStyle = bObj.accent || '#f59e0b'; ctx.globalAlpha = 0.38; ctx.lineWidth = 26;
+              ctx.beginPath(); ctx.moveTo(bObj.x, bObj.y); ctx.lineTo(ex, ey); ctx.stroke();
+              ctx.strokeStyle = '#fef08a'; ctx.globalAlpha = 0.92; ctx.lineWidth = 8;
+              ctx.beginPath(); ctx.moveTo(bObj.x, bObj.y); ctx.lineTo(ex, ey); ctx.stroke();
+            }
+            ctx.restore();
+          } else if (bObj.state === 'telegraph_blink') {
+            ctx.save(); ctx.strokeStyle = '#c084fc'; ctx.fillStyle = 'rgba(192, 132, 252, 0.22)'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.arc(bObj.blinkX, bObj.blinkY, 54, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.restore();
           }
         }
         for (const bl of game.bossBlasts) {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shadow-survivors-v2.4.0';
+const CACHE_NAME = 'shadow-survivors-v2.5.0';
 const ASSETS = [
   './',
   './index.html',
@@ -50,7 +50,8 @@ const ASSETS = [
   './assets/tiles/graveyard.jpg',
   './assets/tiles/ruins.jpg',
   './assets/tiles/temple.jpg',
-  './assets/tiles/volcano.jpg'
+  './assets/tiles/volcano.jpg',
+  './assets/audio/ambient.mp3'
 ];
 
 self.addEventListener('install', (e) => {
