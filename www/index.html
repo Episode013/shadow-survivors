@@ -1098,11 +1098,31 @@
           <button class="btn-secondary" id="checkUpdateBtn">Kontrol Et</button>
         </div>
         <div class="setting-row">
+          <div><div class="setting-label" id="lblBackup">Kayıt Yedekleme</div><div class="setting-sub" id="subBackup">PC ve mobil arası ilerleme kodu aktar</div></div>
+          <button class="btn-secondary" id="openBackupBtn">Yedekle / Yükle</button>
+        </div>
+        <div class="setting-row">
           <div><div class="setting-label" id="lblReset">Kaydı Sıfırla</div><div class="setting-sub" id="subReset">Tüm kristaller ve açılanlar silinir</div></div>
           <button class="btn-danger" id="resetSaveBtn">Sıfırla</button>
         </div>
       </div>
       <button class="btn-primary" id="closeSettingsBtn">KAPAT</button>
+    </div>
+  </div>
+
+  <!-- SAVE EXPORT / IMPORT MODAL -->
+  <div class="overlay-screen" id="saveBackupScreen" style="z-index: 50;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title" id="backupTitle">KAYIT YEDEKLEME</div>
+        <div class="modal-desc" id="backupDesc">Kodu kopyalayıp başka cihazda yapıştırarak ilerlemeni taşı</div>
+      </div>
+      <textarea id="saveBackupText" rows="5" style="width:100%;background:#0b0f17;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:10px;font-family:monospace;font-size:0.74rem;resize:none;margin-bottom:12px;" spellcheck="false"></textarea>
+      <div class="shop-actions" style="margin-bottom:8px;">
+        <button class="btn-gold" id="copyBackupBtn" style="flex:1;">Kopyala</button>
+        <button class="btn-secondary" id="importBackupBtn" style="flex:1;">Kodu Yükle</button>
+      </div>
+      <button class="btn-primary" id="closeBackupBtn">KAPAT</button>
     </div>
   </div>
 
@@ -1212,7 +1232,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = '2.7.7';
+      const APP_VERSION = '2.7.8';
 
       // =========================================================================
       // 1. CRISP DARK-FANTASY SVG ICONS
@@ -2702,6 +2722,7 @@
           lblFps: 'FPS Göstergesi', subFps: 'Performansı izlemek için kare hızı',
           lblFull: 'Tam Ekran', subFull: 'Masaüstünde F11 ile de açılır',
           lblUpdate: 'Güncelleme Kontrolü', checkUpdate: 'Kontrol Et',
+          lblBackup: 'Kayıt Yedekleme', subBackup: 'PC ve mobil arası ilerleme kodu aktar', backupBtn: 'Yedekle / Yükle',
           lblReset: 'Kaydı Sıfırla', subReset: 'Tüm kristaller ve açılanlar silinir',
           resetBtn: 'Sıfırla', resetSure: 'EMİN MİSİN?', close: 'KAPAT',
           on: 'AÇIK', off: 'KAPALI', high: 'YÜKSEK', low: 'DÜŞÜK', dyn: 'DİNAMİK', fix: 'SABİT', open: 'AÇ', exit: 'ÇIK',
@@ -2732,6 +2753,7 @@
           lblFps: 'FPS Counter', subFps: 'Display frame rate and enemy count',
           lblFull: 'Fullscreen', subFull: 'Also toggled with F11 on desktop',
           lblUpdate: 'Check for Updates', checkUpdate: 'Check Now',
+          lblBackup: 'Save Backup', subBackup: 'Transfer progress code between PC & mobile', backupBtn: 'Export / Import',
           lblReset: 'Reset Save Data', subReset: 'Clears all crystals and unlocks',
           resetBtn: 'Reset', resetSure: 'ARE YOU SURE?', close: 'CLOSE',
           on: 'ON', off: 'OFF', high: 'HIGH', low: 'LOW', dyn: 'DYNAMIC', fix: 'FIXED', open: 'OPEN', exit: 'EXIT',
@@ -2917,6 +2939,7 @@
         setTxt('lblFps', tr.lblFps); setTxt('subFps', tr.subFps);
         setTxt('lblFull', tr.lblFull); setTxt('subFull', tr.subFull);
         setTxt('lblUpdate', tr.lblUpdate); setTxt('checkUpdateBtn', tr.checkUpdate);
+        setTxt('lblBackup', tr.lblBackup); setTxt('subBackup', tr.subBackup); setTxt('openBackupBtn', tr.backupBtn);
         setTxt('lblReset', tr.lblReset); setTxt('subReset', tr.subReset);
         setTxt('closeSettingsBtn', tr.close);
         setTxt('levelUpTitle', tr.levelUp); setTxt('levelUpSub', tr.levelUpSub);
@@ -3005,6 +3028,45 @@
       document.getElementById('setFpsBtn').onclick = () => { save.settings.showFps = !save.settings.showFps; persistSave(); syncSettingsUI(); };
       document.getElementById('setFullBtn').onclick = () => { toggleFullscreen(); setTimeout(syncSettingsUI, 150); };
       document.addEventListener('fullscreenchange', () => { resizeCanvas(); if (ui.settingsScreen.classList.contains('active')) syncSettingsUI(); });
+
+      document.getElementById('openBackupBtn').onclick = () => {
+        const ta = document.getElementById('saveBackupText');
+        try { ta.value = btoa(unescape(encodeURIComponent(JSON.stringify(save)))); } catch (_) { ta.value = JSON.stringify(save); }
+        document.getElementById('backupTitle').textContent = L('KAYIT YEDEKLEME', 'SAVE BACKUP');
+        document.getElementById('backupDesc').textContent = L('Kodu kopyalayıp başka cihazda yapıştırarak ilerlemeni taşı', 'Copy your code or paste a backup code to restore progress');
+        document.getElementById('copyBackupBtn').textContent = L('Kodu Kopyala', 'Copy Code');
+        document.getElementById('importBackupBtn').textContent = L('Kodu Yükle', 'Load Code');
+        document.getElementById('closeBackupBtn').textContent = T().close;
+        document.getElementById('saveBackupScreen').classList.add('active');
+      };
+      document.getElementById('copyBackupBtn').onclick = () => {
+        const ta = document.getElementById('saveBackupText');
+        ta.select();
+        try { navigator.clipboard.writeText(ta.value); } catch (_) { try { document.execCommand('copy'); } catch (__) {} }
+        showToast(L('Kayıt kodu kopyalandı!', 'Save code copied to clipboard!'));
+      };
+      document.getElementById('importBackupBtn').onclick = () => {
+        const raw = document.getElementById('saveBackupText').value.trim();
+        if (!raw) return;
+        try {
+          let jsonStr = raw;
+          if (!raw.startsWith('{')) jsonStr = decodeURIComponent(escape(atob(raw)));
+          const parsed = JSON.parse(jsonStr);
+          if (!parsed || typeof parsed !== 'object' || typeof parsed.crystals === 'undefined') throw new Error('invalid');
+          localStorage.setItem(SAVE_KEY, JSON.stringify(parsed));
+          save = loadSave();
+          persistSave();
+          applyLanguage();
+          Sound.syncAmbient();
+          document.getElementById('saveBackupScreen').classList.remove('active');
+          showToast(L('Kayıt başarıyla yüklendi!', 'Save data imported successfully!'));
+        } catch (_) {
+          showToast(L('Geçersiz kayıt kodu!', 'Invalid save code!'));
+        }
+      };
+      document.getElementById('closeBackupBtn').onclick = () => {
+        document.getElementById('saveBackupScreen').classList.remove('active');
+      };
 
       document.getElementById('resetSaveBtn').onclick = () => {
         if (!resetConfirm) { resetConfirm = true; syncSettingsUI(); return; }
@@ -3344,6 +3406,7 @@
           stageElapsed: 0,
           stageCleared: false,
           portalFlash: 0,
+          slowMoTimer: 0,
           timeRemaining: mode === 'endless' ? ENDLESS_BOSS_PERIOD : TOTAL_TIME,
           elapsed: 0, kills: 0, gold: 0, runCrystals: 0,
           shake: 0, bannerTimer: null,
@@ -3702,6 +3765,8 @@
 
         if (isCrit) {
           addFloat(enemy.x, enemy.y - enemy.r, `${dmg} ${L('KRİT!', 'CRIT!')}`, '#f59e0b', 16);
+          spawnParticles(enemy.x, enemy.y, '#fde047', 3, 125);
+          game.effects.push({ type: 'ring', x: enemy.x, y: enemy.y, r: 0, maxR: 22, color: '#facc15', life: 0.14, maxLife: 0.14 });
           Sound.play('crit'); addShake(3);
         } else {
           addFloat(enemy.x, enemy.y - enemy.r, `${dmg}`, '#e7e5e4', 12);
@@ -3750,6 +3815,11 @@
           game.boss = null;
           game.bossBlasts = [];
           game.bossPools = [];
+          game.slowMoTimer = 0.65;
+          addShake(18);
+          game.effects.push({ type: 'ring', x: enemy.x, y: enemy.y, r: 0, maxR: 340, color: '#facc15', life: 0.55, maxLife: 0.55 });
+          game.effects.push({ type: 'ring', x: enemy.x, y: enemy.y, r: 0, maxR: 220, color: '#ef4444', life: 0.42, maxLife: 0.42 });
+          spawnParticles(enemy.x, enemy.y, '#fde047', 42, 260);
           ui.finalBossBarUnit.style.display = 'none';
           save.stats.bossKills++;
           // Dengeli kristal odulu (daha anlamli ilerleme)
@@ -3805,6 +3875,9 @@
 
         if (enemy.isMiniBoss) {
           game.activeMiniBoss = null;
+          game.slowMoTimer = 0.28;
+          addShake(12);
+          game.effects.push({ type: 'ring', x: enemy.x, y: enemy.y, r: 0, maxR: 200, color: '#f97316', life: 0.38, maxLife: 0.38 });
           ui.miniBossBarUnit.style.display = 'none';
           save.stats.miniBossKills++;
           Sound.play('crystal');
@@ -6302,8 +6375,13 @@
       document.getElementById('resumeBtn').onclick = closePause;
 
       function loop(ts) {
-        const dt = Math.min(0.05, (ts - lastTime) / 1000 || 0);
+        const rawDt = Math.min(0.05, (ts - lastTime) / 1000 || 0);
         lastTime = ts;
+        let dt = rawDt;
+        if (game && game.slowMoTimer > 0 && game.state === 'playing') {
+          game.slowMoTimer = Math.max(0, game.slowMoTimer - rawDt);
+          dt = rawDt * 0.24;
+        }
         update(dt);
         draw(ts / 1000);
         requestAnimationFrame(loop);
