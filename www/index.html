@@ -1245,7 +1245,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = '2.8.2';
+      const APP_VERSION = '2.8.3';
 
       // =========================================================================
       // 1. CRISP DARK-FANTASY SVG ICONS
@@ -4841,8 +4841,8 @@
           if (Math.hypot(p.x - mg.x, p.y - mg.y) < mg.r + p.r + 6) {
             game.magnets.splice(i, 1); Sound.play('magnet'); Haptic.pulse('light');
             game.effects.push({ type: 'ring', x: p.x, y: p.y, r: 0, maxR: 340, color: '#38bdf8', life: 0.4, maxLife: 0.4 });
-            for (const g of game.gems) if (g.type === 'xp') g.mag = true;
-            showToast(L('Tüm XP taşları çekiliyor!', 'Pulling all XP gems!'));
+            for (const g of game.gems) g.mag = true;
+            showToast(L('Tüm XP, Altın ve Kristaller çekiliyor!', 'Pulling all XP, Gold & Crystals!'));
           }
         }
 
