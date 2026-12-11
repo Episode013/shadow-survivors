@@ -887,6 +887,7 @@
     .buff-pill.haste { border-color: #38bdf8; color: #bae6fd; }
     .buff-pill.frenzy { border-color: #f97316; color: #fed7aa; }
     .buff-pill.timestop { border-color: #c084fc; color: #f3e8ff; box-shadow: 0 0 18px rgba(192,132,252,0.55); }
+    .buff-pill.curse { border-color: #ef4444; color: #fecaca; background: rgba(69,10,10,0.9); box-shadow: 0 0 18px rgba(239,68,68,0.6); }
     #bountyHud { position: absolute; left: calc(14px + var(--sal)); top: calc(146px + var(--sat)); max-width: 245px; padding: 7px 11px; border-radius: 10px; background: rgba(10,12,18,0.88); border: 1.5px solid #f59e0b; color: #fef3c7; font-size: 0.72rem; display: none; pointer-events: none; z-index: 6; box-shadow: 0 6px 18px rgba(0,0,0,0.65); }
     #bountyHud.show { display: block; }
     .bounty-head { display: flex; justify-content: space-between; font-weight: 800; color: #facc15; margin-bottom: 3px; }
@@ -1127,6 +1128,24 @@
     </div>
   </div>
 
+  <!-- CURSED ALTAR MODAL (RISK-REWARD) -->
+  <div class="overlay-screen" id="cursedAltarScreen">
+    <div class="modal-card" style="border-color:#dc2626;">
+      <div class="modal-header">
+        <div class="modal-title" id="cursedAltarTitle" style="color:#f87171;">🩸 LANETLİ SUNAK</div>
+        <div class="modal-desc" id="cursedAltarDesc">Karanlık bir anlaşma seni bekliyor...</div>
+      </div>
+      <div style="background:rgba(69,10,10,0.45);border:1px solid rgba(239,68,68,0.4);border-radius:10px;padding:12px;margin-bottom:14px;font-size:0.84rem;line-height:1.5;">
+        <div id="cursedRiskTxt" style="color:#fca5a5;font-weight:700;margin-bottom:6px;">⚠ RİSK: 30 sn boyunca düşmanlar +%40 daha hızlı ve +%40 daha güçlü!</div>
+        <div id="cursedRewardTxt" style="color:#fde047;font-weight:700;">🎁 ÖDÜL: Anında +5 Kristal ve 1 Garanti EFSANEVİ Yadigâr!</div>
+      </div>
+      <div class="shop-actions">
+        <button class="btn-danger" id="acceptCurseBtn" style="flex:1;padding:11px;">🩸 LANETİ KABUL ET</button>
+        <button class="btn-secondary" id="refuseCurseBtn" style="flex:1;padding:11px;">Reddet</button>
+      </div>
+    </div>
+  </div>
+
   <!-- CHEST LOOT MODAL -->
   <div class="overlay-screen" id="chestLootScreen">
     <div class="modal-card">
@@ -1193,7 +1212,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = '2.7.6';
+      const APP_VERSION = '2.7.7';
 
       // =========================================================================
       // 1. CRISP DARK-FANTASY SVG ICONS
@@ -1403,6 +1422,21 @@
         arrows: { id: 'arrows', name: 'Ay Yayı', svg: SVG.arrows, cost: 30, desc: 'Hedefe yelpaze şeklinde gümüş ay okları yağdırır.', up: (l) => `Sv.${l}: +1 Ok, +%20 Hasar`, cd: 0.95, dmg: 17, area: 0 },
         meteor: { id: 'meteor', name: 'Meteor Yağmuru', svg: SVG.meteor, cost: 35, desc: 'İşaretlenen düşmanların üstüne yakıcı meteorlar düşer.', up: (l) => `Sv.${l}: +1 Meteor, +%26 Hasar`, cd: 2.5, dmg: 72, area: 78 },
         aura: { id: 'aura', name: 'Lanet Halesi', svg: SVG.aura, cost: 32, desc: 'Etrafındaki düşmanlara sürekli zehir hasarı veren hale.', up: (l) => `Sv.${l}: +%22 Hasar, +%12 Alan`, cd: 0.5, dmg: 9, area: 72 }
+      };
+
+      const WEAPON_EVOLUTIONS = {
+        dagger:    { book: 'speed',    name: () => L('Hayalet Fırtınası', 'Phantom Storm'),        desc: () => L('2x Hasar • 360° delici hayalet hançer fırtınası!', '2x Damage • 360° piercing phantom blade storm!') },
+        fireball:  { book: 'area',     name: () => L('Cehennem Güneşi', 'Inferno Sun'),            desc: () => L('2.1x Hasar • Dev patlama alanı + yakıcı alev halkası!', '2.1x Damage • Massive blast + burning fire ring!') },
+        axe:       { book: 'armor',    name: () => L('Kıyamet Baltaları', 'Doomsday Axes'),        desc: () => L('2x Hasar • +3 dev hızlandırılmış rün baltası!', '2x Damage • +3 giant high-speed rune axes!') },
+        scythe:    { book: 'crit',     name: () => L("Azrail'in Tırpanı", "Reaper's Scythe"),      desc: () => L('2.1x Hasar • Tam 360° kızıl ölüm biçişi!', '2.1x Damage • Full 360° crimson death cleave!') },
+        whip:      { book: 'vitality', name: () => L('Kan Fırtınası', 'Crimson Tempest'),          desc: () => L('2x Hasar • İki yönlü dev kırbaç + her vuruşta +3 Can!', '2x Damage • Huge dual lash + heals +3 HP per cast!') },
+        hammer:    { book: 'power',    name: () => L('Yargı Çekici', 'Hammer of Judgment'),        desc: () => L('2.2x Hasar • +2 ekstra darbe & dev altın şok dalgası!', '2.2x Damage • +2 extra strikes & massive shockwave!') },
+        lightning: { book: 'agility',  name: () => L('Fırtına Tanrısı', "Stormlord's Wrath"),      desc: () => L('2x Hasar • +5 ekstra yıldırım sıçraması & geniş menzil!', '2x Damage • +5 extra lightning chains & huge range!') },
+        frost:     { book: 'magnet',   name: () => L('Mutlak Sıfır', 'Absolute Zero'),             desc: () => L('2.1x Hasar • Dev buz halesi + 3.5s derin dondurma!', '2.1x Damage • Giant frost nova + 3.5s deep freeze!') },
+        bone:      { book: 'luck',     name: () => L('İskelet Kıyameti', 'Ossuary Barrage'),       desc: () => L('2x Hasar • 5 delici kemik mızrağı yaylımı!', '2x Damage • 5-spear piercing bone volley!') },
+        arrows:    { book: 'shadow',   name: () => L('Tutulma Yağmuru', 'Eclipse Volley'),         desc: () => L('2x Hasar • +5 ekstra gümüş ay oku yağmuru!', '2x Damage • +5 extra silver starlight arrows!') },
+        meteor:    { book: 'fortune',  name: () => L('Kıyamet Yağmuru', 'Cataclysm'),              desc: () => L('2.2x Hasar • +4 dev meteor & muazzam patlama!', '2.2x Damage • +4 giant meteors & massive blasts!') },
+        aura:      { book: 'vitality', name: () => L('Veba Hükümdarı', 'Plague Sovereign'),        desc: () => L('2.1x Hasar • Dev zehir halesi + güçlü yavaşlatma!', '2.1x Damage • Huge plague aura + heavy slow!') }
       };
 
       const RARITIES = [
@@ -2546,6 +2580,9 @@
         shrineTitle: document.getElementById('shrineTitle'),
         shrineDesc: document.getElementById('shrineDesc'),
         shrineChoices: document.getElementById('shrineChoices'),
+        cursedAltarScreen: document.getElementById('cursedAltarScreen'),
+        acceptCurseBtn: document.getElementById('acceptCurseBtn'),
+        refuseCurseBtn: document.getElementById('refuseCurseBtn'),
         chestLootScreen: document.getElementById('chestLootScreen'),
         chestLootTitle: document.getElementById('chestLootTitle'),
         chestLootSub: document.getElementById('chestLootSub'),
@@ -3220,9 +3257,12 @@
           } else if (activeMenuTab === 'weapons') {
             for (const w of Object.values(WEAPONS_DEF)) {
               const owned = save.unlockedWeapons.includes(w.id);
+              const evo = WEAPON_EVOLUTIONS[w.id];
+              const evoBook = evo && BOOKS_DEF[evo.book] ? BOOKS_DEF[evo.book].name : '';
+              const evoTxt = evo ? `<div style="color:#facc15;font-size:0.68rem;margin-top:2px;">★ ${L('Evrim', 'Evolution')}: Sv.5 + ${evoBook} → ${evo.name()}</div>` : '';
               const row = document.createElement('div');
               row.className = 'shop-row-card';
-              row.innerHTML = `<div class="shop-icon">${w.svg}</div><div class="shop-info"><div class="shop-name">${w.name}</div><div class="shop-desc">${w.desc}</div></div>`;
+              row.innerHTML = `<div class="shop-icon">${w.svg}</div><div class="shop-info"><div class="shop-name">${w.name}</div><div class="shop-desc">${w.desc}${evoTxt}</div></div>`;
               if (owned) row.innerHTML += `<span class="badge-owned">${L('AÇIK ✓', 'OWNED ✓')}</span>`;
               else {
                 const btn = document.createElement('button');
@@ -3319,6 +3359,7 @@
           dashGhosts: [],
           hazards: [], nextHazardTime: 30, mistTimer: 0,
           bounty: null, nextBountyTime: 48,
+          cursedAltar: null, nextCurseAltarTime: 70, curseTimer: 0,
           weaponDamage: {},
           shrines: [], nextShrineTime: 65,
           chests: [], chestsOpened: 0, nextChestTime: 55,
@@ -3424,6 +3465,9 @@
         game.hazards = [];
         game.nextHazardTime = 28;
         game.mistTimer = 0;
+        game.cursedAltar = null;
+        game.nextCurseAltarTime = 65;
+        game.curseTimer = 0;
         game.shrines = [];
         game.nextShrineTime = 65;
         game.chests = [];
@@ -4029,19 +4073,19 @@
         const effAttackSpeed = s.attackSpeed * (game.activeBuffs && game.activeBuffs.frenzy > 0 ? 2.1 : 1.0);
         for (const w of game.weapons) {
           const def = WEAPONS_DEF[w.id];
-          const wDmgMult = 1 + (w.dmgBonus || 0);
+          const wDmgMult = (1 + (w.dmgBonus || 0)) * (w.evolved ? 2.0 : 1.0);
           if (w.id === 'axe') {
-            const count = 1 + w.level + s.bonusProj;
-            game.axeAngle += (2.5 + w.level * 0.35) * effAttackSpeed * dt;
-            const orbitR = def.area * s.areaMult, dmg = def.dmg * (1 + (w.level - 1) * 0.16) * wDmgMult;
+            const count = 1 + w.level + s.bonusProj + (w.evolved ? 3 : 0);
+            game.axeAngle += (2.5 + w.level * 0.35) * (w.evolved ? 1.45 : 1) * effAttackSpeed * dt;
+            const orbitR = def.area * (w.evolved ? 1.25 : 1) * s.areaMult, dmg = def.dmg * (1 + (w.level - 1) * 0.16) * wDmgMult;
             for (let i = 0; i < count; i++) {
               const a = game.axeAngle + (Math.PI * 2 / count) * i;
               const bx = p.x + Math.cos(a) * orbitR, by = p.y + Math.sin(a) * orbitR;
-              queryEnemies(bx, by, 17, (e) => {
+              queryEnemies(bx, by, w.evolved ? 22 : 17, (e) => {
                 if (!e.axeCd || e.axeCd <= 0) {
                   const ang = Math.atan2(e.y - p.y, e.x - p.x);
                   damageEnemy(e, dmg, Math.cos(ang) * 9, Math.sin(ang) * 9, 'axe');
-                  e.axeCd = 0.25;
+                  e.axeCd = w.evolved ? 0.18 : 0.25;
                 }
               });
             }
@@ -4050,62 +4094,79 @@
 
           w.cd -= dt;
           if (w.cd > 0) continue;
-          w.cd = def.cd * Math.max(0.14, 1 / effAttackSpeed) * Math.pow(0.92, w.level - 1);
+          w.cd = def.cd * Math.max(0.12, 1 / effAttackSpeed) * Math.pow(0.92, w.level - 1) * (w.evolved ? 0.82 : 1);
 
           if (w.id === 'dagger') {
             const ts = findNearest(w.level + s.bonusProj, 480);
             if (!ts.length) { w.cd = 0.15; continue; }
             const dmg = def.dmg * (1 + (w.level - 1) * 0.16) * wDmgMult;
-            for (const t of ts) {
-              const ang = Math.atan2(t.y - p.y, t.x - p.x);
-              game.projectiles.push({ kind: 'dagger', x: p.x, y: p.y, vx: Math.cos(ang) * 500, vy: Math.sin(ang) * 500, ang, r: 6 * s.areaMult, dmg, life: 1.3 });
+            if (w.evolved) {
+              const cnt = 8 + s.bonusProj;
+              const baseA = Math.atan2(ts[0].y - p.y, ts[0].x - p.x);
+              for (let i = 0; i < cnt; i++) {
+                const ang = baseA + (Math.PI * 2 / cnt) * i;
+                game.projectiles.push({ kind: 'dagger', x: p.x, y: p.y, vx: Math.cos(ang) * 560, vy: Math.sin(ang) * 560, ang, r: 8 * s.areaMult, dmg, life: 1.4 });
+              }
+            } else {
+              for (const t of ts) {
+                const ang = Math.atan2(t.y - p.y, t.x - p.x);
+                game.projectiles.push({ kind: 'dagger', x: p.x, y: p.y, vx: Math.cos(ang) * 500, vy: Math.sin(ang) * 500, ang, r: 6 * s.areaMult, dmg, life: 1.3 });
+              }
             }
           } else if (w.id === 'fireball') {
-            const ts = findNearest(1 + s.bonusProj, 500);
+            const ts = findNearest(1 + s.bonusProj + (w.evolved ? 1 : 0), 500);
             if (!ts.length) { w.cd = 0.2; continue; }
             for (const t of ts) {
               const ang = Math.atan2(t.y - p.y, t.x - p.x);
-              game.projectiles.push({ kind: 'fireball', x: p.x, y: p.y, vx: Math.cos(ang) * 330, vy: Math.sin(ang) * 330, r: 10, blastR: def.area * (1 + (w.level - 1) * 0.12) * s.areaMult, dmg: def.dmg * (1 + (w.level - 1) * 0.20) * wDmgMult, life: 2.0 });
+              game.projectiles.push({ kind: 'fireball', x: p.x, y: p.y, vx: Math.cos(ang) * 350, vy: Math.sin(ang) * 350, r: w.evolved ? 14 : 10, blastR: def.area * (1 + (w.level - 1) * 0.12) * (w.evolved ? 1.45 : 1) * s.areaMult, dmg: def.dmg * (1 + (w.level - 1) * 0.20) * wDmgMult, life: 2.0 });
             }
           } else if (w.id === 'scythe') {
-            const area = def.area * (1 + (w.level - 1) * 0.13) * s.areaMult, dmg = def.dmg * (1 + (w.level - 1) * 0.22) * wDmgMult;
+            const area = def.area * (1 + (w.level - 1) * 0.13) * (w.evolved ? 1.35 : 1) * s.areaMult, dmg = def.dmg * (1 + (w.level - 1) * 0.22) * wDmgMult;
             const t = findNearest(1, area + 80)[0];
             const ang = t ? Math.atan2(t.y - p.y, t.x - p.x) : Math.atan2(p.facingY, p.facingX);
-            game.effects.push({ type: 'slash', x: p.x, y: p.y, angle: ang, r: area, color: '#a855f7', life: 0.26, maxLife: 0.26 });
-            spawnParticles(p.x + Math.cos(ang) * area * 0.6, p.y + Math.sin(ang) * area * 0.6, '#c084fc', 6, 90);
-            queryEnemies(p.x, p.y, area, (e, dx, dy) => {
-              let diff = Math.abs(Math.atan2(dy, dx) - ang);
-              if (diff > Math.PI) diff = Math.PI * 2 - diff;
-              if (diff <= 1.18) damageEnemy(e, dmg, Math.cos(Math.atan2(dy, dx)) * 18, Math.sin(Math.atan2(dy, dx)) * 18, 'scythe');
-            });
+            if (w.evolved) {
+              game.effects.push({ type: 'ring', x: p.x, y: p.y, r: 0, maxR: area, color: '#ef4444', life: 0.28, maxLife: 0.28 });
+              game.effects.push({ type: 'slash', x: p.x, y: p.y, angle: ang, r: area, color: '#ef4444', life: 0.28, maxLife: 0.28 });
+              game.effects.push({ type: 'slash', x: p.x, y: p.y, angle: ang + Math.PI, r: area, color: '#a855f7', life: 0.28, maxLife: 0.28 });
+              queryEnemies(p.x, p.y, area, (e, dx, dy) => damageEnemy(e, dmg, Math.cos(Math.atan2(dy, dx)) * 22, Math.sin(Math.atan2(dy, dx)) * 22, 'scythe'));
+            } else {
+              game.effects.push({ type: 'slash', x: p.x, y: p.y, angle: ang, r: area, color: '#a855f7', life: 0.26, maxLife: 0.26 });
+              spawnParticles(p.x + Math.cos(ang) * area * 0.6, p.y + Math.sin(ang) * area * 0.6, '#c084fc', 6, 90);
+              queryEnemies(p.x, p.y, area, (e, dx, dy) => {
+                let diff = Math.abs(Math.atan2(dy, dx) - ang);
+                if (diff > Math.PI) diff = Math.PI * 2 - diff;
+                if (diff <= 1.18) damageEnemy(e, dmg, Math.cos(Math.atan2(dy, dx)) * 18, Math.sin(Math.atan2(dy, dx)) * 18, 'scythe');
+              });
+            }
           } else if (w.id === 'whip') {
-            const len = def.area * (1 + (w.level - 1) * 0.14) * s.areaMult, dmg = def.dmg * (1 + (w.level - 1) * 0.20) * wDmgMult;
+            const len = def.area * (1 + (w.level - 1) * 0.14) * (w.evolved ? 1.35 : 1) * s.areaMult, dmg = def.dmg * (1 + (w.level - 1) * 0.20) * wDmgMult;
             const dir = p.facingX >= 0 ? 1 : -1;
-            const dirs = w.level >= 3 ? [dir, -dir] : [dir];
+            const dirs = (w.level >= 3 || w.evolved) ? [dir, -dir] : [dir];
+            if (w.evolved) p.hp = Math.min(p.maxHp, p.hp + 3);
             for (const d of dirs) {
               game.effects.push({ type: 'whip', x: p.x, y: p.y, dir: d, len, life: 0.24, maxLife: 0.24 });
               queryEnemies(p.x + d * len * 0.5, p.y, len * 0.6, (e) => {
                 const dx = (e.x - p.x) * d, dy = Math.abs(e.y - p.y);
-                if (dx >= -10 && dx <= len + e.r && dy <= 28 * s.areaMult + e.r) damageEnemy(e, dmg, d * 12, 0, 'whip');
+                if (dx >= -10 && dx <= len + e.r && dy <= 28 * (w.evolved ? 1.4 : 1) * s.areaMult + e.r) damageEnemy(e, dmg, d * 12, 0, 'whip');
               });
             }
           } else if (w.id === 'hammer') {
-            const ts = findNearest(w.level + s.bonusProj, 420);
+            const ts = findNearest(w.level + s.bonusProj + (w.evolved ? 2 : 0), 460);
             if (!ts.length) { w.cd = 0.2; continue; }
-            const area = def.area * (1 + (w.level - 1) * 0.11) * s.areaMult, dmg = def.dmg * (1 + (w.level - 1) * 0.19) * wDmgMult;
+            const area = def.area * (1 + (w.level - 1) * 0.11) * (w.evolved ? 1.38 : 1) * s.areaMult, dmg = def.dmg * (1 + (w.level - 1) * 0.19) * wDmgMult;
             for (const t of ts) {
-              game.effects.push({ type: 'ring', x: t.x, y: t.y, r: 0, maxR: area, color: '#eab308', life: 0.3, maxLife: 0.3 });
+              game.effects.push({ type: 'ring', x: t.x, y: t.y, r: 0, maxR: area, color: w.evolved ? '#facc15' : '#eab308', life: 0.3, maxLife: 0.3 });
               spawnParticles(t.x, t.y, '#fde047', 8, 145);
               queryEnemies(t.x, t.y, area, (e) => damageEnemy(e, dmg, 0, 0, 'hammer'));
             }
           } else if (w.id === 'lightning') {
-            let curr = findNearest(1, 440)[0];
+            let curr = findNearest(1, 480)[0];
             if (!curr) { w.cd = 0.2; continue; }
             const dmg = def.dmg * (1 + (w.level - 1) * 0.18) * wDmgMult, hit = new Set([curr]);
             const pts = [{ x: p.x, y: p.y }, { x: curr.x, y: curr.y }];
             damageEnemy(curr, dmg, 0, 0, 'lightning');
-            const jumpR = def.area * s.areaMult;
-            for (let jump = 0; jump < w.level + s.bonusProj; jump++) {
+            const jumpR = def.area * (w.evolved ? 1.45 : 1) * s.areaMult;
+            for (let jump = 0; jump < w.level + s.bonusProj + (w.evolved ? 5 : 0); jump++) {
               let best = null, bestD2 = jumpR * jumpR;
               queryEnemies(curr.x, curr.y, jumpR, (e, dx, dy) => {
                 if (hit.has(e) || e.hp <= 0) return;
@@ -4118,45 +4179,45 @@
             }
             game.effects.push({ type: 'chain', pts, life: 0.24, maxLife: 0.24 });
           } else if (w.id === 'frost') {
-            const area = def.area * (1 + (w.level - 1) * 0.14) * s.areaMult, dmg = def.dmg * (1 + (w.level - 1) * 0.18) * wDmgMult;
+            const area = def.area * (1 + (w.level - 1) * 0.14) * (w.evolved ? 1.4 : 1) * s.areaMult, dmg = def.dmg * (1 + (w.level - 1) * 0.18) * wDmgMult;
             game.effects.push({ type: 'ring', x: p.x, y: p.y, r: 0, maxR: area, color: '#38bdf8', life: 0.35, maxLife: 0.35 });
             queryEnemies(p.x, p.y, area, (e) => {
               damageEnemy(e, dmg, 0, 0, 'frost');
-              if (!e.isBoss) e.slowTimer = Math.max(e.slowTimer || 0, 2.0 + w.level * 0.35);
+              if (!e.isBoss) e.slowTimer = Math.max(e.slowTimer || 0, (w.evolved ? 3.5 : 2.0) + w.level * 0.35);
             });
           } else if (w.id === 'bone') {
-            const ts = findNearest(1 + Math.floor(w.level / 3) + s.bonusProj, 500);
+            const ts = findNearest((w.evolved ? 5 : 1 + Math.floor(w.level / 3)) + s.bonusProj, 500);
             if (!ts.length) { w.cd = 0.18; continue; }
             const dmg = def.dmg * (1 + (w.level - 1) * 0.18) * wDmgMult;
             for (const t of ts) {
               const ang = Math.atan2(t.y - p.y, t.x - p.x);
-              game.projectiles.push({ kind: 'bone', x: p.x, y: p.y, vx: Math.cos(ang) * 440, vy: Math.sin(ang) * 440, ang, r: 8 * s.areaMult, dmg, pierce: 1 + w.level, hitSet: new Set(), life: 1.5 });
+              game.projectiles.push({ kind: 'bone', x: p.x, y: p.y, vx: Math.cos(ang) * 470, vy: Math.sin(ang) * 470, ang, r: (w.evolved ? 10 : 8) * s.areaMult, dmg, pierce: (w.evolved ? 4 : 1) + w.level, hitSet: new Set(), life: 1.5 });
             }
           } else if (w.id === 'arrows') {
             const t = findNearest(1, 520)[0];
             if (!t) { w.cd = 0.16; continue; }
             const baseAng = Math.atan2(t.y - p.y, t.x - p.x);
-            const count = 2 + w.level + s.bonusProj;
+            const count = 2 + w.level + s.bonusProj + (w.evolved ? 5 : 0);
             const spread = 0.13;
             const dmg = def.dmg * (1 + (w.level - 1) * 0.16) * wDmgMult;
             for (let i = 0; i < count; i++) {
               const ang = baseAng + (i - (count - 1) / 2) * spread;
-              game.projectiles.push({ kind: 'arrow', x: p.x, y: p.y, vx: Math.cos(ang) * 560, vy: Math.sin(ang) * 560, ang, r: 5 * s.areaMult, dmg, life: 1.15 });
+              game.projectiles.push({ kind: 'arrow', x: p.x, y: p.y, vx: Math.cos(ang) * 580, vy: Math.sin(ang) * 580, ang, r: 5 * s.areaMult, dmg, life: 1.15 });
             }
           } else if (w.id === 'meteor') {
-            const ts = findNearest(Math.min(12, w.level + s.bonusProj), 480);
+            const ts = findNearest(Math.min(14, w.level + s.bonusProj + (w.evolved ? 4 : 0)), 500);
             if (!ts.length) { w.cd = 0.25; continue; }
-            const area = def.area * (1 + (w.level - 1) * 0.11) * s.areaMult;
+            const area = def.area * (1 + (w.level - 1) * 0.11) * (w.evolved ? 1.35 : 1) * s.areaMult;
             const dmg = def.dmg * (1 + (w.level - 1) * 0.20) * wDmgMult;
             for (const t of ts) {
               game.meteors.push({ x: t.x + (Math.random() - 0.5) * 28, y: t.y + (Math.random() - 0.5) * 28, r: area, dmg, timer: 0.65, maxTimer: 0.65 });
             }
           } else if (w.id === 'aura') {
-            const area = def.area * (1 + (w.level - 1) * 0.11) * s.areaMult;
+            const area = def.area * (1 + (w.level - 1) * 0.11) * (w.evolved ? 1.45 : 1) * s.areaMult;
             const dmg = def.dmg * (1 + (w.level - 1) * 0.17) * wDmgMult;
             queryEnemies(p.x, p.y, area, (e) => {
               damageEnemy(e, dmg, 0, 0, 'aura');
-              if (!e.isBoss) e.slowTimer = Math.max(e.slowTimer || 0, 0.28);
+              if (!e.isBoss) e.slowTimer = Math.max(e.slowTimer || 0, w.evolved ? 0.65 : 0.28);
             });
           }
         }
@@ -4172,8 +4233,24 @@
         const hasWSlot = game.weapons.length < save.weaponSlots;
         const hasBSlot = game.books.length < save.bookSlots;
 
+        const evoCards = [];
         for (const w of game.weapons) {
-          if (w.level < 5) {
+          if (w.level >= 5 && !w.evolved) {
+            const evo = WEAPON_EVOLUTIONS[w.id];
+            if (evo && game.books.some(b => b.id === evo.book)) {
+              const d = WEAPONS_DEF[w.id];
+              evoCards.push({
+                name: `★ ${evo.name()}`, svg: d.svg, cls: 'rarity-legendary',
+                badge: L('EVRİM!', 'EVOLUTION!'), bCls: 'badge-legendary',
+                desc: evo.desc(),
+                select: () => {
+                  w.evolved = true;
+                  Sound.play('achieve'); Haptic.pulse('heavy');
+                  showToast(`★ ${evo.name()} ${L('EVRİMLEŞTİ!', 'EVOLVED!')}`);
+                }
+              });
+            }
+          } else if (w.level < 5) {
             const d = WEAPONS_DEF[w.id];
             const rar = rollRarity();
             const bonusPct = Math.round(10 * rar.wpnMult); // Sıradan +10%, Nadir +14%, Destansı +18%, Efsanevi +24% ekstra hasar!
@@ -4230,9 +4307,10 @@
         }
 
         pool.sort(() => Math.random() - 0.5);
+        const finalPool = [...evoCards, ...pool];
         ui.levelUpSub.textContent = `${L('Silahlar', 'Weapons')}: ${game.weapons.length}/${save.weaponSlots} • ${L('Kitaplar', 'Books')}: ${game.books.length}/${save.bookSlots}`;
         ui.levelUpChoices.innerHTML = '';
-        pool.slice(0, 3).forEach((c, idx) => {
+        finalPool.slice(0, 3).forEach((c, idx) => {
           const btn = document.createElement('button');
           btn.className = `choice-card ${c.cls}`;
           btn.innerHTML = `<div class="choice-icon">${c.svg}</div><div class="choice-body"><div class="choice-top"><span class="choice-name"><span class="key-hint">${idx + 1}</span>${c.name}</span><span class="choice-badge ${c.bCls}">${c.badge}</span></div><div class="choice-desc">${c.desc}</div></div>`;
@@ -4315,6 +4393,48 @@
         `;
         ui.chestLootScreen.classList.add('active');
       }
+
+      function openCursedAltarModal() {
+        game.state = 'curse'; joy.active = false;
+        Sound.play('boss'); Haptic.pulse('medium');
+        document.getElementById('cursedAltarTitle').textContent = L('🩸 LANETLİ SUNAK', '🩸 CURSED ALTAR');
+        document.getElementById('cursedAltarDesc').textContent = L('Karanlık bir anlaşma seni bekliyor...', 'A dark pact awaits you...');
+        document.getElementById('cursedRiskTxt').textContent = L('⚠ RİSK: 30 sn boyunca düşmanlar +%40 daha hızlı ve +%40 daha güçlü!', '⚠ RISK: For 30s, enemies move +40% faster and deal +40% more damage!');
+        document.getElementById('cursedRewardTxt').textContent = L('🎁 ÖDÜL: Anında +5 Kristal ve 1 Garanti EFSANEVİ Yadigâr!', '🎁 REWARD: Instant +5 Crystals & 1 Guaranteed LEGENDARY Relic!');
+        ui.acceptCurseBtn.textContent = L('🩸 LANETİ KABUL ET', '🩸 ACCEPT CURSE');
+        ui.refuseCurseBtn.textContent = L('Reddet', 'Refuse');
+        ui.cursedAltarScreen.classList.add('active');
+      }
+      ui.acceptCurseBtn.onclick = () => {
+        if (!game) return;
+        game.curseTimer = 30;
+        game.runCrystals += 5; save.stats.crystalsEarned += 5;
+        const legs = MERCHANT_RELICS.filter(r => r.rarity === 'legendary');
+        const relic = legs[Math.floor(Math.random() * legs.length)] || MERCHANT_RELICS[0];
+        relic.apply(game.stats, game.player);
+        game.itemsCollected.push(`${relic.name} (${L('Lanet', 'Curse')})`);
+        save.stats.legendaryBought++;
+        checkAchievements();
+        if (game.cursedAltar) {
+          spawnParticles(game.cursedAltar.x, game.cursedAltar.y, '#ef4444', 28, 190);
+          game.effects.push({ type: 'ring', x: game.cursedAltar.x, y: game.cursedAltar.y, r: 0, maxR: 160, color: '#dc2626', life: 0.45, maxLife: 0.45 });
+          game.cursedAltar = null;
+        }
+        Sound.play('achieve'); Haptic.pulse('heavy'); addShake(10);
+        showToast(L(`🩸 LANET AKTİF (30s)! +5 Kristal & ${relic.name} kazanıldı!`, `🩸 CURSE ACTIVE (30s)! +5 Crystals & ${relic.name} granted!`));
+        ui.cursedAltarScreen.classList.remove('active');
+        game.state = 'playing';
+      };
+      ui.refuseCurseBtn.onclick = () => {
+        if (game && game.cursedAltar) {
+          game.cursedAltar.progress = 0;
+          const p = game.player, a = Math.atan2(p.y - game.cursedAltar.y, p.x - game.cursedAltar.x);
+          p.x = game.cursedAltar.x + Math.cos(a) * (game.cursedAltar.r + p.r + 24);
+          p.y = game.cursedAltar.y + Math.sin(a) * (game.cursedAltar.r + p.r + 24);
+        }
+        ui.cursedAltarScreen.classList.remove('active');
+        if (game) game.state = 'playing';
+      };
 
       ui.closeChestLootBtn.onclick = () => {
         ui.chestLootScreen.classList.remove('active');
@@ -4457,6 +4577,7 @@
         game = null; ui.hud.style.display = 'none';
         ui.endScreen.classList.remove('active'); ui.pauseScreen.classList.remove('active');
         ui.shrineScreen.classList.remove('active');
+        ui.cursedAltarScreen.classList.remove('active');
         ui.chestLootScreen.classList.remove('active');
         ui.swarmOverlay.classList.remove('active');
         ui.stageClearBanner.classList.remove('show');
@@ -4468,7 +4589,7 @@
         let wH = `<span class="slot-tag">${L('SİLAH', 'WEAPON')} ${game.weapons.length}/${save.weaponSlots}</span>`;
         for (let i = 0; i < save.weaponSlots; i++) {
           const w = game.weapons[i];
-          wH += w ? `<div class="slot-box">${WEAPONS_DEF[w.id].svg}<span class="s-lvl">${w.level}</span></div>` : `<div class="slot-box empty"></div>`;
+          wH += w ? `<div class="slot-box" style="${w.evolved ? 'border-color:#f59e0b;box-shadow:0 0 8px rgba(245,158,11,0.6);' : ''}">${WEAPONS_DEF[w.id].svg}<span class="s-lvl">${w.evolved ? '★' : w.level}</span></div>` : `<div class="slot-box empty"></div>`;
         }
         ui.weaponSlotsRow.innerHTML = wH;
 
@@ -4651,6 +4772,22 @@
             showToast(L(`Haritada ${shInfo.name} belirdi!`, `${shInfo.name} appeared on the map!`));
           }
         }
+        if (!game.stageCleared && !game.cursedAltar && game.stageElapsed >= game.nextCurseAltarTime) {
+          game.nextCurseAltarTime = game.stageElapsed + 95;
+          const pa = Math.random() * Math.PI * 2, pd = 340 + Math.random() * 240;
+          game.cursedAltar = { x: game.player.x + Math.cos(pa) * pd, y: game.player.y + Math.sin(pa) * pd, r: 66, progress: 0, pulse: 0 };
+          showToast(L('🩸 Haritada Lanetli Sunak belirdi! (Risk/Ödül)', '🩸 A Cursed Altar appeared on the map! (Risk/Reward)'));
+        }
+        if (game.curseTimer > 0) game.curseTimer = Math.max(0, game.curseTimer - dt);
+        if (game.cursedAltar) {
+          const ca = game.cursedAltar; ca.pulse += dt * 3.5;
+          if (Math.hypot(game.player.x - ca.x, game.player.y - ca.y) <= ca.r) {
+            ca.progress += dt;
+            if (Math.random() < 0.35) spawnParticles(ca.x + (Math.random() - 0.5) * 26, ca.y - 8, '#ef4444', 1, 60);
+            if (ca.progress >= 1.5) { ca.progress = 0; openCursedAltarModal(); return; }
+          } else if (ca.progress > 0) ca.progress = Math.max(0, ca.progress - dt * 1.8);
+        }
+
         if (!game.stageCleared && game.stageElapsed >= game.nextChestTime) {
           game.nextChestTime = game.stageElapsed + 55;
           const openable = game.chests.filter(c => !c.opened).length;
@@ -4911,7 +5048,7 @@
           }
           const dist = Math.sqrt(distSq) || 1;
           if (game.stats.frostAura && dist < 130 && !e.isBoss) e.slowTimer = Math.max(e.slowTimer, 0.3);
-          const spd = (e.slowTimer > 0 ? e.speed * 0.45 : e.speed) * (game.mistTimer > 0 && !e.isBoss ? 0.7 : 1.0);
+          const spd = (e.slowTimer > 0 ? e.speed * 0.45 : e.speed) * (game.mistTimer > 0 && !e.isBoss ? 0.7 : 1.0) * (game.curseTimer > 0 ? 1.4 : 1.0);
 
           if (e.isBoss) {
             if (e.spawnIntro > 0) {
@@ -4960,7 +5097,7 @@
               }
             }
           }
-          if (dist < e.r + p.r - 2) damagePlayer(e.dmg);
+          if (dist < e.r + p.r - 2) damagePlayer(Math.round(e.dmg * (game.curseTimer > 0 ? 1.4 : 1.0)));
         }
 
         // Player Projectiles (Spatial-grid accelerated + Piercing + Fireball Embers)
@@ -5286,10 +5423,11 @@
         } else {
           ui.bountyHud.classList.remove('show');
         }
-        // Active Temporary Buffs HUD pills
+        // Active Temporary Buffs + Curse HUD pills
         const ab = game.activeBuffs;
-        if (ab && (ab.haste > 0 || ab.frenzy > 0 || ab.timeStop > 0)) {
+        if ((ab && (ab.haste > 0 || ab.frenzy > 0 || ab.timeStop > 0)) || game.curseTimer > 0) {
           let html = '';
+          if (game.curseTimer > 0) html += `<div class="buff-pill curse">🩸 ${L('LANET', 'CURSED')} • ${game.curseTimer.toFixed(1)}s</div>`;
           if (ab.haste > 0) html += `<div class="buff-pill haste">💨 ${tr.buffHaste} • ${ab.haste.toFixed(1)}s</div>`;
           if (ab.frenzy > 0) html += `<div class="buff-pill frenzy">⚡ ${tr.buffFrenzy} • ${ab.frenzy.toFixed(1)}s</div>`;
           if (ab.timeStop > 0) html += `<div class="buff-pill timestop">⏳ ${tr.buffTime} • ${ab.timeStop.toFixed(1)}s</div>`;
@@ -5700,6 +5838,31 @@
           }
         }
 
+        // 3.5 Cursed Altar (Risk/Reward Blood Obelisk)
+        if (game.cursedAltar) {
+          const ca = game.cursedAltar;
+          const pls = 0.5 + 0.5 * Math.sin(ca.pulse || nowSec * 3.5);
+          ctx.save(); ctx.translate(ca.x, ca.y);
+          ctx.fillStyle = `rgba(220, 38, 38, ${0.1 + pls * 0.08})`;
+          ctx.beginPath(); ctx.arc(0, 0, ca.r, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+          ctx.beginPath(); ctx.arc(0, 0, ca.r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+          // Crimson obsidian obelisk
+          ctx.fillStyle = '#180507'; ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(0, -34); ctx.lineTo(14, -8); ctx.lineTo(18, 16); ctx.lineTo(-18, 16); ctx.lineTo(-14, -8); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#f87171'; ctx.beginPath(); ctx.arc(0, -10, 5 + pls * 2, 0, Math.PI * 2); ctx.fill();
+          if (ca.progress > 0) {
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(0, 0, ca.r + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, ca.progress / 1.5)); ctx.stroke();
+            ctx.font = '800 11px Inter, sans-serif'; ctx.fillStyle = '#fecaca'; ctx.textAlign = 'center';
+            ctx.fillText(`${L('LANET', 'CURSE')}: ${(1.5 - ca.progress).toFixed(1)}s`, 0, -42);
+          } else {
+            ctx.font = '800 11px Cinzel, serif'; ctx.fillStyle = '#fca5a5'; ctx.textAlign = 'center';
+            ctx.fillText(L('🩸 LANETLİ SUNAK (1.5s)', '🩸 CURSED ALTAR (1.5s)'), 0, -42);
+          }
+          ctx.restore();
+        }
+
         // 4. Magnets, Crystal Pouches, Temp Buff Drops & Pickups
         for (const pc of game.pouches) {
           if (pc.x < minX || pc.x > maxX || pc.y < minY || pc.y > maxY) continue;
@@ -5825,7 +5988,7 @@
 
         const axeW = game.weapons.find(w => w.id === 'axe');
         if (axeW) {
-          const cnt = 1 + axeW.level + game.stats.bonusProj, orbitR = WEAPONS_DEF.axe.area * game.stats.areaMult;
+          const cnt = 1 + axeW.level + game.stats.bonusProj + (axeW.evolved ? 3 : 0), orbitR = WEAPONS_DEF.axe.area * (axeW.evolved ? 1.25 : 1) * game.stats.areaMult;
           for (let i = 0; i < cnt; i++) {
             const a = game.axeAngle + (Math.PI * 2 / cnt) * i;
             const bx = p.x + Math.cos(a) * orbitR, by = p.y + Math.sin(a) * orbitR;
@@ -6034,6 +6197,10 @@
           ctx.fillStyle = `rgba(34, 211, 238, ${Math.min(0.14, game.mistTimer * 0.04)})`;
           ctx.fillRect(0, 0, W, H);
         }
+        if (game.curseTimer > 0) {
+          ctx.fillStyle = 'rgba(185, 28, 28, 0.12)';
+          ctx.fillRect(0, 0, W, H);
+        }
 
         // Off-screen Pointers (Merchant & Stage Portal)
         if (game.merchant) drawPointerArrow(game.merchant.x, game.merchant.y, '#facc15', L('SATICI', 'MERCHANT'));
@@ -6097,6 +6264,7 @@
         for (const sh of game.shrines) if (!sh.used) plot(sh.x, sh.y, shCol, 4.0, true, true);
         for (const ch of game.chests) if (!ch.opened) plot(ch.x, ch.y, '#fbbf24', 3.2, false, false);
         if (game.merchant) plot(game.merchant.x, game.merchant.y, '#facc15', 4.2, true);
+        if (game.cursedAltar) plot(game.cursedAltar.x, game.cursedAltar.y, '#ef4444', 4.6, true, true);
         if (!game.bossSpawned || game.stageCleared) plot(game.ritual.x, game.ritual.y, game.stageCleared ? '#e879f9' : '#a855f7', game.stageCleared ? 5.5 : 4.5, true, game.stageCleared);
 
         ctx.fillStyle = '#fafaf9'; ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fill();
