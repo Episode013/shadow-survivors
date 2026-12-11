@@ -1,7 +1,7 @@
 {
   "name": "shadow-survivors",
   "productName": "Shadow Survivors",
-  "version": "2.7.8",
+  "version": "2.7.9",
   "description": "Shadow Survivors - Karanlik Fantezi Roguelite",
   "author": "Shadow Survivors",
   "main": "electron/main.js",
