@@ -906,30 +906,39 @@
 
     .setting-row select { background: #1e293b; color: #e2e8f0; border: 1px solid rgba(148,163,184,.35); border-radius: 5px; padding: 6px 8px; font-size: 11px; font-weight: 800; }
 
-    /* Mobile: compact landscape */
-    @media (max-height: 520px) {
-      .modal-card { padding: 10px 12px; max-height: 98vh; }
-      .menu-top-bar { padding-bottom: 6px; margin-bottom: 6px; }
-      .title-logo { font-size: 20px; }
+    /* Mobile: compact landscape (scrollable menu so Heroes & Start button are always visible!) */
+    @media (max-height: 540px) {
+      .modal-card { padding: 8px 12px; max-height: 96vh; overflow-y: auto; }
+      .modal-card.wide-menu { display: block; overflow-y: auto; max-height: 96vh; }
+      .menu-top-bar { padding-bottom: 5px; margin-bottom: 6px; }
+      .title-logo { font-size: 19px; }
       .subtitle-dark { display: none; }
-      .biome-btn { padding: 4px; font-size: 9.5px; }
+      .biome-btn { padding: 4px; font-size: 9px; }
       .mode-btn, .diff-btn { padding: 4px; font-size: 10px; }
       .mode-btn small, .diff-btn small { display: none; }
-      .menu-content { min-height: 120px; max-height: 38vh; margin-bottom: 8px; }
-      .btn-primary { padding: 9px 12px; font-size: 13px; }
-      .hero-grid { grid-template-columns: repeat(4, 1fr); }
+      .menu-tabs { grid-template-columns: repeat(6, 1fr); gap: 4px; margin-bottom: 6px; }
+      .tab-btn { font-size: 9.5px; padding: 5px 2px; }
+      .menu-content { min-height: 0; max-height: none; overflow: visible; margin-bottom: 8px; }
+      .btn-primary { padding: 9px 12px; font-size: 13px; position: sticky; bottom: 0; z-index: 5; }
+      .hero-grid { grid-template-columns: repeat(3, 1fr); gap: 7px; }
+      .hero-portrait-wrap { height: 78px; }
       .modal-title { font-size: 16px; }
       .choice-card { padding: 7px 9px; }
       .choice-icon { width: 36px; height: 36px; }
       #eventBanner { top: 30%; }
       .slot-box { width: 24px; height: 24px; }
     }
-    @media (max-width: 420px) {
+    /* Mobile: portrait HUD (clean 2-row top bar so Timer never overlaps LV/Gold/Kills!) */
+    @media (max-width: 560px) {
       .menu-tabs { grid-template-columns: repeat(3, 1fr); }
       .tab-btn { font-size: 10px; padding: 7px 2px; }
       .stats-mini { grid-template-columns: repeat(2, 1fr); }
-      .timer-box { font-size: 15px; padding: 4px 10px; }
-      .hud-pill { font-size: 11px; padding: 3px 6px; }
+      .timer-box { top: calc(46px + var(--sat)); font-size: 14px; padding: 3px 10px; }
+      .hud-pill { font-size: 10.5px; padding: 3px 6px; gap: 3px; }
+      .slots-hud { top: calc(88px + var(--sat)); }
+      #bossBarStack { top: calc(102px + var(--sat)); }
+      #activeBuffsHud { top: calc(134px + var(--sat)); }
+      #bountyHud { top: calc(168px + var(--sat)); }
       .diff-btn { font-size: 10px; }
     }
     @media (hover: hover) and (pointer: fine) {
@@ -1236,7 +1245,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = '2.8.0';
+      const APP_VERSION = '2.8.1';
 
       // =========================================================================
       // 1. CRISP DARK-FANTASY SVG ICONS
@@ -2469,7 +2478,7 @@
         const vv = window.visualViewport;
         W = Math.floor(vv ? vv.width : window.innerWidth);
         H = Math.floor(vv ? vv.height : window.innerHeight);
-        DPR = Math.min(window.devicePixelRatio || 1, isTouchDevice ? 1.75 : 2);
+        DPR = Math.min(window.devicePixelRatio || 1, isTouchDevice ? 1.15 : 1.75);
         canvas.width = Math.floor(W * DPR); canvas.height = Math.floor(H * DPR);
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
         cachedVig = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.34, W / 2, H / 2, Math.max(W, H) * 0.72);
@@ -2770,6 +2779,7 @@
         for (const k of Object.keys(BIOMES)) if (tr.biomes[k]) BIOMES[k].name = tr.biomes[k];
         for (const k of Object.keys(MODES)) if (tr.modes[k]) { MODES[k].name = tr.modes[k][0]; MODES[k].sub = tr.modes[k][1]; }
         for (const k of Object.keys(DIFFICULTIES)) if (tr.diffs[k]) { DIFFICULTIES[k].name = tr.diffs[k][0]; DIFFICULTIES[k].sub = tr.diffs[k][1]; }
+        DIFFICULTIES.nightmare.lockText = L("Zor'da 1 harita bitir", 'Clear 1 map on Hard');
         syncSettingsUI();
         if (game) { updateHUD(); updateSlotsHUD(); }
         else renderMainMenu();
@@ -3426,7 +3436,8 @@
           if (idx >= 0) { const btn = ui.merchantChoices.children[idx]; if (btn) btn.click(); }
           else if (e.code === 'KeyR' && !ui.rerollBtn.disabled) ui.rerollBtn.click();
         } else if (game.state === 'chest') {
-          if (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape') { e.preventDefault(); ui.closeChestLootBtn.click(); }
+          const idx = e.code === 'Digit1' ? 0 : e.code === 'Digit2' ? 1 : -1;
+          if (idx >= 0) { const btn = ui.chestLootCard.children[idx]; if (btn) btn.click(); }
         } else if (game.state === 'paused' && !ui.settingsScreen.classList.contains('active') && (e.code === 'Space' || e.code === 'Enter')) {
           e.preventDefault(); closePause();
         }
@@ -4275,31 +4286,48 @@
         const nextC = getNextChestCost(game);
         for (const c of game.chests) if (!c.opened) c.cost = nextC;
 
-        // Şansa bağlı nadirlikte ÜCRETSİZ satıcı eşyası çıkar!
-        const rar = rollRarity();
-        let cands = MERCHANT_RELICS.filter(it => it.rarity === rar.id);
-        if (!cands.length) cands = MERCHANT_RELICS;
-        const item = cands[Math.floor(Math.random() * cands.length)];
-        item.apply(game.stats, game.player);
-        game.itemsCollected.push(`${item.name} (${rar.name})`);
-        if (item.rarity === 'legendary') save.stats.legendaryBought++;
-        checkAchievements();
+        // Şansa bağlı nadirlikte 2 FARKLI ÜCRETSİZ satıcı eşyası seçeneği sun!
+        const picked = [];
+        const usedIds = new Set();
+        for (let k = 0; k < 2; k++) {
+          const rar = rollRarity();
+          let cands = MERCHANT_RELICS.filter(it => it.rarity === rar.id && !usedIds.has(it.id));
+          if (!cands.length) cands = MERCHANT_RELICS.filter(it => !usedIds.has(it.id));
+          const item = cands[Math.floor(Math.random() * cands.length)] || MERCHANT_RELICS[0];
+          usedIds.add(item.id);
+          picked.push({ item, rar });
+        }
 
         const chInfo = BIOME_CHESTS[game.biome.id] || BIOME_CHESTS.forest;
         ui.chestLootTitle.textContent = `${chInfo.name.toUpperCase()} ${L('AÇILDI!', 'OPENED!')}`;
-        ui.chestLootSub.textContent = L(`+%4.5 Şans kazandın! (Toplam Şans: +%${(game.stats.luck * 100).toFixed(1)})`, `+4.5% Luck gained! (Total Luck: +${(game.stats.luck * 100).toFixed(1)}%)`);
-        ui.chestLootCard.innerHTML = `
-          <div class="choice-card ${rar.cls}" style="cursor:default;">
+        ui.chestLootSub.textContent = L(`+%4.5 Şans kazandın! (Toplam Şans: +%${(game.stats.luck * 100).toFixed(1)}) — 2 eşyadan birini seç`, `+4.5% Luck gained! (Total Luck: +${(game.stats.luck * 100).toFixed(1)}%) — Choose 1 of 2 relics`);
+        ui.chestLootCard.innerHTML = '';
+        picked.forEach(({ item, rar }, idx) => {
+          const btn = document.createElement('button');
+          btn.className = `choice-card ${rar.cls}`;
+          btn.innerHTML = `
             <div class="choice-icon">${item.svg || SVG.relic(item.col)}</div>
             <div class="choice-body">
               <div class="choice-top">
-                <span class="choice-name">${item.name}</span>
+                <span class="choice-name"><span class="key-hint">${idx + 1}</span>${item.name}</span>
                 <span class="choice-badge ${rar.badge}">${rar.name.toUpperCase()} • ${L('ÜCRETSİZ', 'FREE')}</span>
               </div>
               <div class="choice-desc">${item.desc}</div>
             </div>
-          </div>
-        `;
+          `;
+          btn.onclick = () => {
+            item.apply(game.stats, game.player);
+            game.itemsCollected.push(`${item.name} (${rar.name})`);
+            if (item.rarity === 'legendary') save.stats.legendaryBought++;
+            checkAchievements();
+            Sound.play('buy'); Haptic.pulse('light');
+            showToast(`${item.name} (${rar.name}) ${L('alındı!', 'claimed!')}`);
+            ui.chestLootScreen.classList.remove('active');
+            game.state = 'playing';
+          };
+          ui.chestLootCard.appendChild(btn);
+        });
+        ui.closeChestLootBtn.style.display = 'none';
         ui.chestLootScreen.classList.add('active');
       }
 
@@ -5321,7 +5349,7 @@
           ui.dashCdTxt.textContent = `${p.dashCd.toFixed(1)}s`;
         } else {
           ui.dashBtn.classList.remove('cd');
-          ui.dashCdTxt.textContent = 'SPACE';
+          ui.dashCdTxt.textContent = isTouchDevice ? L('HAZIR', 'READY') : 'SPACE';
         }
         // In-Run Mini Bounty HUD
         if (game.bounty) {
@@ -5392,10 +5420,14 @@
             const sq = isMoving ? Math.cos(wp * 2) * 0.055 : Math.sin((e.phase || 0) * 0.5) * 0.025;
             ctx.scale(1 + sq, 1 - sq);
             if (isMoving) ctx.rotate(Math.sin(wp) * 0.075);
-            if (e.hitFlash > 0) ctx.filter = 'brightness(2.2)';
-            else if (e.isMiniBoss) ctx.filter = 'hue-rotate(25deg) brightness(1.1)';
+            if (e.hitFlash > 0) {
+              if (isTouchDevice) ctx.globalAlpha = 0.55;
+              else ctx.filter = 'brightness(2.2)';
+            } else if (e.isMiniBoss && !isTouchDevice) {
+              ctx.filter = 'hue-rotate(25deg) brightness(1.1)';
+            }
             ctx.drawImage(bSp, -sz / 2, -sz * 0.56, sz, sz);
-            ctx.filter = 'none';
+            if (!isTouchDevice) ctx.filter = 'none';
             ctx.restore();
             ctx.restore();
             return;

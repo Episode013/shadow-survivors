@@ -35,6 +35,7 @@ function createWindow() {
     height: 800,
     minWidth: 800,
     minHeight: 500,
+    fullscreen: true,
     backgroundColor: '#07090d',
     title: 'Shadow Survivors',
     icon: path.join(__dirname, '..', 'www', 'icons', 'icon-512.png'),
