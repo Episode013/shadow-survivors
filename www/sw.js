@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shadow-survivors-v2.7.9';
+const CACHE_NAME = 'shadow-survivors-v2.8.0';
 const ASSETS = [
   './',
   './index.html',
@@ -35,6 +35,11 @@ const ASSETS = [
   './assets/heroes/shadow.jpg',
   './assets/heroes/vampire.jpg',
   './assets/sprites/boss_darklord.png',
+  './assets/sprites/boss_forest.png',
+  './assets/sprites/boss_temple.png',
+  './assets/sprites/boss_ruins.png',
+  './assets/sprites/boss_graveyard.png',
+  './assets/sprites/boss_volcano.png',
   './assets/sprites/enemy_eye.png',
   './assets/sprites/enemy_shaman.png',
   './assets/sprites/enemy_slime.png',

@@ -1134,6 +1134,10 @@
         <div class="modal-desc" id="levelUpSub">Bir silah veya kadim büyü kitabı seç</div>
       </div>
       <div class="choices-list" id="levelUpChoices"></div>
+      <div class="shop-actions" style="margin-top:10px;">
+        <button class="btn-gold" id="lvlRerollBtn" style="flex:1;">🔄 Yenile (1)</button>
+        <button class="btn-secondary" id="lvlSkipBtn" style="flex:1;">⏭ Geç (1)</button>
+      </div>
     </div>
   </div>
 
@@ -1232,7 +1236,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = '2.7.9';
+      const APP_VERSION = '2.8.0';
 
       // =========================================================================
       // 1. CRISP DARK-FANTASY SVG ICONS
@@ -1688,7 +1692,8 @@
         const spList = [
           'hero_shadow', 'hero_pyro', 'hero_dwarf', 'hero_knight', 'hero_necro',
           'hero_vampire', 'hero_monk', 'hero_ranger', 'hero_paladin',
-          'merchant', 'shrine', 'boss_darklord',
+          'merchant', 'shrine',
+          'boss_darklord', 'boss_forest', 'boss_temple', 'boss_ruins', 'boss_graveyard', 'boss_volcano',
           'enemy_eye', 'enemy_wraith', 'enemy_slime', 'enemy_shaman'
         ];
         for (const k of spList) {
@@ -2001,102 +2006,7 @@
           });
         }
 
-        // DISTINCT BIOME BOSS SPRITES (160x160 Handcrafted Dark Fantasy Bosses)
-        // 1. Forest Boss: Çürük Kök Kadimi (Ancient Twisted Treant with Venom Spores)
-        ART.sprites.boss_forest = makeSpriteCanvas(160, (g) => {
-          g.lineJoin = 'round'; g.lineCap = 'round';
-          // Twisted root legs & thorny bark torso
-          const bG = g.createLinearGradient(-44, -54, 44, 54);
-          bG.addColorStop(0, '#3f2e1d'); bG.addColorStop(0.5, '#1f2e1a'); bG.addColorStop(1, '#141a10');
-          g.fillStyle = bG; g.strokeStyle = '#090b0f'; g.lineWidth = 4;
-          g.beginPath(); g.moveTo(-46, 48); g.lineTo(-34, -18); g.lineTo(-56, -42); g.lineTo(-26, -32); g.lineTo(-14, -60); g.lineTo(0, -38); g.lineTo(14, -60); g.lineTo(26, -32); g.lineTo(56, -42); g.lineTo(34, -18); g.lineTo(46, 48); g.lineTo(18, 36); g.lineTo(0, 52); g.lineTo(-18, 36); g.closePath(); g.fill(); g.stroke();
-          // Mossy shoulders & toxic spore sacs
-          g.fillStyle = '#166534'; g.beginPath(); g.ellipse(-30, -14, 18, 10, -0.3, 0, Math.PI * 2); g.ellipse(30, -14, 18, 10, 0.3, 0, Math.PI * 2); g.fill(); g.stroke();
-          g.fillStyle = '#84cc16'; g.beginPath(); g.arc(-34, -16, 7, 0, Math.PI * 2); g.arc(34, -16, 7, 0, Math.PI * 2); g.arc(0, 14, 11, 0, Math.PI * 2); g.fill();
-          // Glowing venomous eyes & jagged maw
-          g.fillStyle = '#4ade80'; g.beginPath(); g.moveTo(-18, -14); g.lineTo(-6, -8); g.lineTo(-16, -2); g.closePath(); g.moveTo(18, -14); g.lineTo(6, -8); g.lineTo(16, -2); g.closePath(); g.fill();
-        });
-
-        // 2. Temple Boss: Güneşsiz Rahip / Altın Mumya Kral (Radiant Solar Pharaoh)
-        ART.sprites.boss_temple = makeSpriteCanvas(160, (g) => {
-          g.lineJoin = 'round';
-          // Radiant golden sun halo
-          g.strokeStyle = '#f59e0b'; g.lineWidth = 4;
-          g.beginPath(); g.arc(0, -28, 34, 0, Math.PI * 2); g.stroke();
-          for (let i = 0; i < 8; i++) {
-            const a = (Math.PI * 2 / 8) * i;
-            g.beginPath(); g.moveTo(Math.cos(a) * 34, -28 + Math.sin(a) * 34); g.lineTo(Math.cos(a) * 48, -28 + Math.sin(a) * 48); g.stroke();
-          }
-          // Royal temple robes & golden pauldrons
-          const rG = g.createLinearGradient(0, -34, 0, 56);
-          rG.addColorStop(0, '#78350f'); rG.addColorStop(0.55, '#451a03'); rG.addColorStop(1, '#1c1917');
-          g.fillStyle = rG; g.strokeStyle = '#090b0f'; g.lineWidth = 4;
-          g.beginPath(); g.moveTo(-42, 52); g.lineTo(-32, -14); g.lineTo(32, -14); g.lineTo(42, 52); g.closePath(); g.fill(); g.stroke();
-          // Golden Pharaoh Nemes headdress & mask
-          g.fillStyle = '#eab308';
-          g.beginPath(); g.moveTo(-36, -6); g.lineTo(-22, -48); g.lineTo(22, -48); g.lineTo(36, -6); g.lineTo(22, 6); g.lineTo(-22, 6); g.closePath(); g.fill(); g.stroke();
-          g.fillStyle = '#1e293b'; g.beginPath(); g.ellipse(0, -20, 16, 19, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-          g.fillStyle = '#fef08a'; g.fillRect(-10, -24, 7, 4); g.fillRect(3, -24, 7, 4);
-          // Solar gem on chest
-          g.fillStyle = '#f97316'; g.beginPath(); g.moveTo(0, 6); g.lineTo(12, 22); g.lineTo(0, 38); g.lineTo(-12, 22); g.closePath(); g.fill(); g.stroke();
-        });
-
-        // 3. Ruins Boss: Kristal Gözcü / Astral Yutucu (Levitating Amethyst Entity)
-        ART.sprites.boss_ruins = makeSpriteCanvas(160, (g) => {
-          g.lineJoin = 'round';
-          // Orbiting crystal shards
-          g.fillStyle = '#c084fc'; g.strokeStyle = '#090b0f'; g.lineWidth = 3.5;
-          for (const [sx, sy] of [[-46, -24], [46, -24], [-42, 24], [42, 24]]) {
-            g.beginPath(); g.moveTo(sx, sy - 16); g.lineTo(sx + 10, sy); g.lineTo(sx, sy + 16); g.lineTo(sx - 10, sy); g.closePath(); g.fill(); g.stroke();
-          }
-          // Main faceted obsidian-amethyst body
-          const cG = g.createLinearGradient(-32, -56, 32, 54);
-          cG.addColorStop(0, '#f0abfc'); cG.addColorStop(0.45, '#7e22ce'); cG.addColorStop(1, '#1e1b4b');
-          g.fillStyle = cG; g.lineWidth = 4;
-          g.beginPath(); g.moveTo(0, -60); g.lineTo(34, -14); g.lineTo(24, 34); g.lineTo(0, 56); g.lineTo(-24, 34); g.lineTo(-34, -14); g.closePath(); g.fill(); g.stroke();
-          // Glowing Astral Eye
-          g.fillStyle = '#0f172a'; g.beginPath(); g.ellipse(0, -8, 18, 11, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-          g.fillStyle = '#38bdf8'; g.beginPath(); g.arc(0, -8, 7, 0, Math.PI * 2); g.fill();
-          g.fillStyle = '#ffffff'; g.beginPath(); g.arc(-2, -10, 2.5, 0, Math.PI * 2); g.fill();
-        });
-
-        // 4. Graveyard Boss: Kemik Kraliçesi / Ölüler Efendisi (Necro Bone Sovereign)
-        ART.sprites.boss_graveyard = makeSpriteCanvas(160, (g) => {
-          g.lineJoin = 'round';
-          // Tattered spectral cloak
-          const nG = g.createLinearGradient(0, -40, 0, 58);
-          nG.addColorStop(0, '#1e293b'); nG.addColorStop(0.6, '#0f172a'); nG.addColorStop(1, '#020617');
-          g.fillStyle = nG; g.strokeStyle = '#090b0f'; g.lineWidth = 4;
-          g.beginPath(); g.moveTo(-46, 52); g.lineTo(-36, -18); g.lineTo(36, -18); g.lineTo(46, 52); g.lineTo(22, 40); g.lineTo(0, 56); g.lineTo(-22, 40); g.closePath(); g.fill(); g.stroke();
-          // Jagged bone crown & skull visage
-          g.fillStyle = '#e2e8f0';
-          g.beginPath(); g.moveTo(-24, -26); g.lineTo(-28, -56); g.lineTo(-10, -38); g.lineTo(0, -62); g.lineTo(10, -38); g.lineTo(28, -56); g.lineTo(24, -26); g.closePath(); g.fill(); g.stroke();
-          g.beginPath(); g.ellipse(0, -18, 22, 20, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-          // Glowing necromantic cyan-lime eye sockets & soul core
-          g.fillStyle = '#090b0f'; g.beginPath(); g.arc(-8, -20, 6, 0, Math.PI * 2); g.arc(8, -20, 6, 0, Math.PI * 2); g.fill();
-          g.fillStyle = '#22d3ee'; g.beginPath(); g.arc(-8, -20, 3.2, 0, Math.PI * 2); g.arc(8, -20, 3.2, 0, Math.PI * 2); g.fill();
-          g.fillStyle = '#a3e635'; g.beginPath(); g.arc(0, 16, 12, 0, Math.PI * 2); g.fill();
-        });
-
-        // 5. Volcano Boss: Magma Devi / Cehennem Hükümdarı (Obsidian Lava Colossus)
-        ART.sprites.boss_volcano = makeSpriteCanvas(160, (g) => {
-          g.lineJoin = 'round';
-          // Massive curved demon horns
-          g.fillStyle = '#292524'; g.strokeStyle = '#090b0f'; g.lineWidth = 4;
-          g.beginPath(); g.moveTo(-22, -28); g.quadraticCurveTo(-56, -42, -46, -64); g.quadraticCurveTo(-32, -46, -12, -38); g.closePath(); g.fill(); g.stroke();
-          g.beginPath(); g.moveTo(22, -28); g.quadraticCurveTo(56, -42, 46, -64); g.quadraticCurveTo(32, -46, 12, -38); g.closePath(); g.fill(); g.stroke();
-          // Obsidian armored body with molten core
-          const mG = g.createLinearGradient(-44, -40, 44, 52);
-          mG.addColorStop(0, '#44403c'); mG.addColorStop(0.5, '#1c1917'); mG.addColorStop(1, '#0c0a09');
-          g.fillStyle = mG;
-          g.beginPath(); g.moveTo(-48, 44); g.lineTo(-52, -16); g.lineTo(-24, -42); g.lineTo(24, -42); g.lineTo(52, -16); g.lineTo(48, 44); g.lineTo(0, 56); g.closePath(); g.fill(); g.stroke();
-          // Blazing molten furnace cracks & eyes
-          const fG = g.createRadialGradient(0, 8, 3, 0, 8, 24);
-          fG.addColorStop(0, '#fef08a'); fG.addColorStop(0.5, '#f97316'); fG.addColorStop(1, '#991b1b');
-          g.fillStyle = fG; g.beginPath(); g.moveTo(0, -10); g.lineTo(20, 10); g.lineTo(0, 32); g.lineTo(-20, 10); g.closePath(); g.fill();
-          g.fillStyle = '#fde047'; g.beginPath(); g.moveTo(-18, -26); g.lineTo(-6, -20); g.lineTo(-16, -16); g.closePath(); g.moveTo(18, -26); g.lineTo(6, -20); g.lineTo(16, -16); g.closePath(); g.fill();
-        });
-
+        // Painted PNGs boss_forest, boss_temple, boss_ruins, boss_graveyard, boss_volcano are preloaded in spList!
         // Painted PNGs hero_vampire, hero_monk, hero_ranger, hero_paladin are now preloaded in spList!
         // BIOME-THEMED CRYSTAL POUCHES (64x64)
         for (const [bid, cfg] of Object.entries(BIOME_POUCHES)) {
@@ -2502,6 +2412,8 @@
         levelUpScreen: document.getElementById('levelUpScreen'),
         levelUpSub: document.getElementById('levelUpSub'),
         levelUpChoices: document.getElementById('levelUpChoices'),
+        lvlRerollBtn: document.getElementById('lvlRerollBtn'),
+        lvlSkipBtn: document.getElementById('lvlSkipBtn'),
         shrineScreen: document.getElementById('shrineScreen'),
         shrineTitle: document.getElementById('shrineTitle'),
         shrineDesc: document.getElementById('shrineDesc'),
@@ -3329,6 +3241,7 @@
           hazards: [], nextHazardTime: 30, mistTimer: 0,
           bounty: null, nextBountyTime: 48,
           cursedAltar: null, nextCurseAltarTime: 70, curseTimer: 0,
+          rerollsLeft: 1, skipsLeft: 1,
           weaponDamage: {},
           shrines: [], nextShrineTime: 65,
           chests: [], chestsOpened: 0, nextChestTime: 55,
@@ -4296,8 +4209,25 @@
           btn.onclick = () => { c.select(); updateSlotsHUD(); ui.levelUpScreen.classList.remove('active'); game.state = 'playing'; };
           ui.levelUpChoices.appendChild(btn);
         });
+        ui.lvlRerollBtn.disabled = game.rerollsLeft <= 0;
+        ui.lvlRerollBtn.textContent = `🔄 ${L('Yenile', 'Reroll')} (${game.rerollsLeft})`;
+        ui.lvlSkipBtn.disabled = game.skipsLeft <= 0;
+        ui.lvlSkipBtn.textContent = `⏭ ${L('Geç', 'Skip')} (${game.skipsLeft})`;
         ui.levelUpScreen.classList.add('active');
       }
+      ui.lvlRerollBtn.onclick = () => {
+        if (!game || game.state !== 'levelup' || game.rerollsLeft <= 0) return;
+        game.rerollsLeft--;
+        Sound.play('gold');
+        openLevelUp();
+      };
+      ui.lvlSkipBtn.onclick = () => {
+        if (!game || game.state !== 'levelup' || game.skipsLeft <= 0) return;
+        game.skipsLeft--;
+        Sound.play('vanish');
+        ui.levelUpScreen.classList.remove('active');
+        game.state = 'playing';
+      };
 
       function openShrineModal() {
         game.state = 'shrine'; joy.active = false; Sound.play('portal'); Haptic.pulse('medium');
