@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shadow-survivors-v2.8.3';
+const CACHE_NAME = 'shadow-survivors-v2.9.0';
 const ASSETS = [
   './',
   './index.html',

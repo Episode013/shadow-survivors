@@ -1245,7 +1245,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = '2.8.3';
+      const APP_VERSION = '2.9.0';
 
       // =========================================================================
       // 1. CRISP DARK-FANTASY SVG ICONS
@@ -1414,8 +1414,10 @@
       }
 
       const STAGE_COUNT = 3;
-      const STAGE_POWER = 6; // Her aşama düşmanlar ve bosslar 6 kat güçlü!
+      const STAGE_POWER = 5;      // Hasar çarpanı / aşama
+      const STAGE_HP_POWER = 10;  // Can çarpanı / aşama (2. aşama 10x, 3. aşama 100x!)
       const ENDLESS_POWER = 2.5;
+      const ENDLESS_HP_POWER = 3.6;
       const STAGE_TINTS = [null, 'rgba(127, 29, 29, 0.10)', 'rgba(88, 28, 135, 0.16)'];
 
       const DIFFICULTIES = {
@@ -1696,7 +1698,7 @@
       // =========================================================================
       // 5. PAINTED SPRITE & TEXTURE ASSET LOADER + HERO RENDERER
       // =========================================================================
-      const ART = { sprites: {}, heroes: {}, tiles: {}, patterns: {} };
+      const ART = { sprites: {}, smallSprites: {}, heroes: {}, tiles: {}, patterns: {} };
       (function preloadArt() {
         const spList = [
           'hero_shadow', 'hero_pyro', 'hero_dwarf', 'hero_knight', 'hero_necro',
@@ -1706,7 +1708,16 @@
           'enemy_eye', 'enemy_wraith', 'enemy_slime', 'enemy_shaman'
         ];
         for (const k of spList) {
-          const img = new Image(); img.src = `./assets/sprites/${k}.png`;
+          const img = new Image();
+          if (k.startsWith('enemy_')) {
+            img.onload = () => {
+              // Pre-bake fast 64x64 mipmap for 10x faster Canvas2D drawImage on mobile & low-end PCs!
+              const mc = document.createElement('canvas'); mc.width = 64; mc.height = 64;
+              mc.getContext('2d').drawImage(img, 0, 0, 64, 64);
+              ART.smallSprites[k] = mc;
+            };
+          }
+          img.src = `./assets/sprites/${k}.png`;
           ART.sprites[k] = img;
         }
         for (const ch of CHARACTERS) {
@@ -3206,6 +3217,20 @@
           ? Math.pow(ENDLESS_POWER, game.stage - 1)
           : Math.pow(STAGE_POWER, game.stage - 1);
       }
+      function getStageHpPower() {
+        if (!game) return 1;
+        return game.mode === 'endless'
+          ? Math.pow(ENDLESS_HP_POWER, game.stage - 1)
+          : Math.pow(STAGE_HP_POWER, game.stage - 1);
+      }
+      function getLevelHpMult() {
+        if (!game || !game.player) return 1;
+        return Math.pow(1.09, Math.max(0, game.player.level - 1));
+      }
+      function getLevelDmgMult() {
+        if (!game || !game.player) return 1;
+        return 1 + Math.max(0, game.player.level - 1) * 0.035;
+      }
 
       function showBanner(title, sub, dur = 3.2, isMini = false) {
         ui.bannerTitle.textContent = title;
@@ -3223,9 +3248,11 @@
         const mode = save.selectedMode === 'endless' ? 'endless' : 'story';
         const ritAng = Math.random() * Math.PI * 2;
         const motes = [];
-        for (let i = 0; i < 28; i++) {
+        const moteCnt = isTouchDevice ? 10 : 20;
+        for (let i = 0; i < moteCnt; i++) {
           motes.push({ x: (Math.random() - 0.5) * 1400, y: (Math.random() - 0.5) * 1400, r: 1.5 + Math.random() * 2.5, vx: (Math.random() - 0.5) * 14, vy: -7 - Math.random() * 12 });
         }
+        obsCache.clear();
 
         const state = {
           state: 'playing',
@@ -3244,7 +3271,7 @@
           bossSpawned: false, boss: null,
           merchant: null, nextMerchantTime: 30,
           magnets: [], nextMagnetTime: 55,
-          pouches: [], nextPouchTime: 25,
+          pouches: [], nextPouchTime: 55,
           buffDrops: [], nextBuffDropTime: 60, buffDropReady: false,
           activeBuffs: { haste: 0, frenzy: 0, timeStop: 0 },
           dashGhosts: [],
@@ -3352,7 +3379,8 @@
         game.nextMerchantTime = 30;
         game.nextMagnetTime = 55;
         game.pouches = [];
-        game.nextPouchTime = 25;
+        game.nextPouchTime = 55;
+        obsCache.clear();
         game.buffDrops = [];
         game.hazards = [];
         game.nextHazardTime = 28;
@@ -3517,19 +3545,20 @@
       }
 
       function addFloat(x, y, text, color = '#f5f5f4', size = 13) {
-        if (!save.settings.dmgNumbers && color !== '#e879f9' && text !== 'İNFAZ!' && !text.includes('CAN')) return;
-        if (game.floatingTexts.length >= 55) game.floatingTexts.shift();
-        game.floatingTexts.push({ x: x + (Math.random() - 0.5) * 14, y: y - 10, vy: -42, text, color, size, life: 0.72, maxLife: 0.72 });
+        if (!save.settings.dmgNumbers && color !== '#e879f9' && text !== 'İNFAZ!' && text !== 'EXECUTE!' && !text.includes('CAN') && !text.includes('HP')) return;
+        const maxF = isTouchDevice ? 14 : 24;
+        if (game.floatingTexts.length >= maxF) game.floatingTexts.shift();
+        game.floatingTexts.push({ x: x + (Math.random() - 0.5) * 14, y: y - 10, vy: -42, text, color, size, life: 0.62, maxLife: 0.62 });
       }
 
       function spawnParticles(x, y, color, count = 8, speed = 120) {
-        const cap = save.settings.highParticles ? 180 : 65;
+        const cap = isTouchDevice ? (save.settings.highParticles ? 45 : 22) : (save.settings.highParticles ? 95 : 40);
         if (game.particles.length >= cap) return;
-        const mult = save.settings.highParticles ? 1 : 0.4;
-        const n = Math.min(cap - game.particles.length, Math.max(2, Math.round(count * mult)));
+        const mult = isTouchDevice ? 0.5 : (save.settings.highParticles ? 0.85 : 0.4);
+        const n = Math.min(cap - game.particles.length, Math.max(1, Math.round(count * mult)));
         for (let i = 0; i < n; i++) {
           const a = Math.random() * Math.PI * 2, sp = speed * (0.35 + Math.random() * 0.75);
-          game.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 1.8 + Math.random() * 2.6, color, life: 0.32 + Math.random() * 0.22, maxLife: 0.54 });
+          game.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 1.8 + Math.random() * 2.4, color, life: 0.28 + Math.random() * 0.2, maxLife: 0.48 });
         }
       }
 
@@ -3652,8 +3681,8 @@
           spawnParticles(enemy.x, enemy.y, '#fde047', 42, 260);
           ui.finalBossBarUnit.style.display = 'none';
           save.stats.bossKills++;
-          // Dengeli kristal odulu (daha anlamli ilerleme)
-          const bossCry = Math.max(3, Math.round((4 + game.stage * 3) * game.diff.reward));
+          // Dengeli ve daha zorlu kristal odulu
+          const bossCry = Math.max(2, Math.round((2 + game.stage * 2) * game.diff.reward));
           game.runCrystals += bossCry;
           save.stats.crystalsEarned += bossCry;
           Sound.play('crystal');
@@ -3678,9 +3707,9 @@
           }
           checkAchievements();
 
-          // Boss ganimeti
-          for (let i = 0; i < 2; i++) game.gems.push({ type: 'crystal', x: enemy.x + (Math.random() - 0.5) * 60, y: enemy.y + (Math.random() - 0.5) * 60, val: 1, mag: true });
-          for (let i = 0; i < 12; i++) game.gems.push({ type: 'gold', x: enemy.x + (Math.random() - 0.5) * 85, y: enemy.y + (Math.random() - 0.5) * 85, val: Math.ceil((7 + game.stage * 4) * game.stats.goldMult), mag: true });
+          // Boss ganimeti (daha dengeli altin ve kristal)
+          game.gems.push({ type: 'crystal', x: enemy.x + (Math.random() - 0.5) * 40, y: enemy.y + (Math.random() - 0.5) * 40, val: 1, mag: true });
+          for (let i = 0; i < 6; i++) game.gems.push({ type: 'gold', x: enemy.x + (Math.random() - 0.5) * 75, y: enemy.y + (Math.random() - 0.5) * 75, val: Math.max(1, Math.round((4 + game.stage * 2) * game.stats.goldMult)), mag: true });
           for (let i = 0; i < 10; i++) game.gems.push({ type: 'xp', x: enemy.x + (Math.random() - 0.5) * 85, y: enemy.y + (Math.random() - 0.5) * 85, val: 22 * game.stage, color: '#c084fc', mag: true });
 
           // HARITADAKI TUM ALTIN, KRISTAL VE XP'LERI KARAKTERE CEK!
@@ -3713,12 +3742,12 @@
           Sound.play('crystal');
           Haptic.pulse('medium');
           showToast(L(`${enemy.name} yok edildi!`, `${enemy.name} defeated!`));
-          const cryCount = Math.max(1, Math.round(2 * game.diff.reward));
+          const cryCount = Math.max(1, Math.round(1 * game.diff.reward));
           for (let i = 0; i < cryCount; i++) {
             game.gems.push({ type: 'crystal', x: enemy.x + (Math.random() - 0.5) * 45, y: enemy.y + (Math.random() - 0.5) * 45, val: 1, mag: false });
           }
-          for (let i = 0; i < 8; i++) {
-            game.gems.push({ type: 'gold', x: enemy.x + (Math.random() - 0.5) * 55, y: enemy.y + (Math.random() - 0.5) * 55, val: Math.ceil((5 + game.stage * 2) * game.stats.goldMult), mag: false });
+          for (let i = 0; i < 4; i++) {
+            game.gems.push({ type: 'gold', x: enemy.x + (Math.random() - 0.5) * 55, y: enemy.y + (Math.random() - 0.5) * 55, val: Math.max(1, Math.round((3 + game.stage) * game.stats.goldMult)), mag: false });
           }
           for (let i = 0; i < 6; i++) {
             game.gems.push({ type: 'xp', x: enemy.x + (Math.random() - 0.5) * 55, y: enemy.y + (Math.random() - 0.5) * 55, val: Math.round(16 * (1 + (game.stage - 1) * 0.6)), color: '#c084fc', mag: false });
@@ -3739,11 +3768,11 @@
 
         const stageXpMult = 1 + (game.stage - 1) * 0.65;
         game.gems.push({ type: 'xp', x: enemy.x, y: enemy.y, val: Math.round(enemy.xp * stageXpMult), color: enemy.xp >= 14 ? '#c084fc' : enemy.xp >= 8 ? '#34d399' : '#38bdf8', mag: false });
-        if (Math.random() < enemy.gold) {
-          game.gems.push({ type: 'gold', x: enemy.x + (Math.random() - 0.5) * 16, y: enemy.y + (Math.random() - 0.5) * 16, val: Math.ceil((2 + Math.floor(game.elapsed / 70) + game.stage - 1) * game.stats.goldMult), mag: false });
+        // Daha zorlu altın ve kristal ekonomisi!
+        if (Math.random() < enemy.gold * 0.52) {
+          game.gems.push({ type: 'gold', x: enemy.x + (Math.random() - 0.5) * 16, y: enemy.y + (Math.random() - 0.5) * 16, val: Math.max(1, Math.round((1 + Math.floor(game.elapsed / 120) + (game.stage - 1) * 0.6) * game.stats.goldMult)), mag: false });
         }
-        // Daha nadir & dengeli kristal dusme orani (%0.8 normal, %20 elit)
-        if (Math.random() < (enemy.elite ? 0.20 : 0.008) * game.stats.crystalLuck * (1 + (game.stage - 1) * 0.15)) {
+        if (Math.random() < (enemy.elite ? 0.07 : 0.003) * game.stats.crystalLuck * (1 + (game.stage - 1) * 0.12)) {
           game.gems.push({ type: 'crystal', x: enemy.x + (Math.random() - 0.5) * 18, y: enemy.y + (Math.random() - 0.5) * 18, val: 1, mag: false });
         }
       }
@@ -3784,15 +3813,16 @@
       function spawnMiniBoss(tier) {
         const p = game.player, ang = Math.random() * Math.PI * 2, dist = 360;
         const isFirst = tier === 1;
-        const pwr = getStagePower();
+        const pwr = getStagePower() * getLevelDmgMult();
+        const hpPwr = getStageHpPower() * getLevelHpMult();
         const mb = {
           name: (isFirst ? L('KADİM KEMİK MUHAFIZI', 'ANCIENT BONE WARDEN') : L('CEHENNEM CELLADI', 'INFERNAL EXECUTIONER')) + (game.stage > 1 ? ` (${L('AŞAMA', 'STAGE')} ${game.stage})` : ''),
           x: p.x + Math.cos(ang) * dist, y: p.y + Math.sin(ang) * dist,
           r: isFirst ? 30 : 34,
-          hp: Math.round((isFirst ? 1800 : 3600) * pwr * game.diff.hp),
-          maxHp: Math.round((isFirst ? 1800 : 3600) * pwr * game.diff.hp),
-          armor: 3 * game.stage,
-          speed: (isFirst ? 86 : 98) * (1 + (game.stage - 1) * 0.09),
+          hp: Math.round((isFirst ? 2600 : 5200) * hpPwr * game.diff.hp),
+          maxHp: Math.round((isFirst ? 2600 : 5200) * hpPwr * game.diff.hp),
+          armor: 4 * game.stage,
+          speed: (isFirst ? 88 : 100) * (1 + (game.stage - 1) * 0.09),
           dmg: Math.round((isFirst ? 24 : 32) * pwr * game.diff.dmg),
           color: isFirst ? '#cbd5e1' : '#7f1d1d', accent: isFirst ? '#f97316' : '#ef4444',
           hitFlash: 0, isMiniBoss: true, isBoss: false, tier,
@@ -3819,13 +3849,14 @@
           key = pickWeighted(pools[tierIdx]);
         }
         const d = ENEMY_TYPES[key] || ENEMY_TYPES.skeleton;
-        const pwr = getStagePower();
-        const timeHpSc = 1 + mins * 0.30;
-        const timeDmgSc = 1 + mins * 0.15;
+        const pwr = getStagePower() * getLevelDmgMult();
+        const hpPwr = getStageHpPower() * getLevelHpMult();
+        const timeHpSc = 1 + mins * 0.55 + mins * mins * 0.06;
+        const timeDmgSc = 1 + mins * 0.16;
         game.enemies.push({
           ...d, key, x: p.x + Math.cos(ang) * dist, y: p.y + Math.sin(ang) * dist,
-          hp: Math.round(d.hp * timeHpSc * pwr * game.diff.hp),
-          maxHp: Math.round(d.hp * timeHpSc * pwr * game.diff.hp),
+          hp: Math.round(d.hp * timeHpSc * hpPwr * game.diff.hp),
+          maxHp: Math.round(d.hp * timeHpSc * hpPwr * game.diff.hp),
           speed: d.speed * (1 + mins * 0.035 + (game.stage - 1) * 0.07),
           dmg: Math.round(d.dmg * timeDmgSc * pwr * game.diff.dmg),
           slowTimer: 0, hitFlash: 0, shootCd: 1.5 + Math.random(), dashCd: 2.2, isBoss: false, isMiniBoss: false, phase: Math.random() * 6
@@ -3860,23 +3891,28 @@
         showToast(L('Haritada Rünlü Mıknatıs belirdi!', 'A Runic Magnet appeared on the map!'));
       }
 
-      // SOLID BIOME OBSTACLES (Deterministic infinite-world grid: trees, pillars, crystals, tombstones, basalt)
+      // SOLID BIOME OBSTACLES (Cached deterministic infinite-world grid for 60 FPS!)
       const OBS_CELL = 440;
+      const obsCache = new Map();
       function getObstacleInCell(cx, cy) {
         if (!game) return null;
+        const ck = (cx + 10000) * 20001 + (cy + 10000);
+        if (obsCache.has(ck)) return obsCache.get(ck);
         const bid = game.biome.id;
         const seed = bid === 'forest' ? 11 : bid === 'temple' ? 23 : bid === 'ruins' ? 37 : bid === 'graveyard' ? 53 : 71;
         const h = Math.abs(((cx * 73856093) ^ (cy * 19349663) ^ (seed * 83492791)) | 0) % 1000;
-        if (h >= 420) return null; // ~42% of cells have an obstacle -> spacious yet tactical
+        if (h >= 420) { obsCache.set(ck, null); return null; }
         const ox = cx * OBS_CELL + 85 + (h % 270);
         const oy = cy * OBS_CELL + 85 + (((h * 37) >>> 2) % 270);
-        // Never block initial spawn, ritual altar, shrines, chests or merchant
-        if (ox * ox + oy * oy < 175 * 175) return null;
-        if (game.ritual && Math.hypot(ox - game.ritual.x, oy - game.ritual.y) < 155) return null;
-        for (let i = 0; i < game.shrines.length; i++) if (Math.hypot(ox - game.shrines[i].x, oy - game.shrines[i].y) < 130) return null;
-        for (let i = 0; i < game.chests.length; i++) if (Math.hypot(ox - game.chests[i].x, oy - game.chests[i].y) < 120) return null;
-        if (game.merchant && Math.hypot(ox - game.merchant.x, oy - game.merchant.y) < 115) return null;
-        return { x: ox, y: oy, r: 28 + (h % 7), scale: 0.92 + (h % 20) * 0.01 };
+        if (ox * ox + oy * oy < 175 * 175) { obsCache.set(ck, null); return null; }
+        if (game.ritual && Math.hypot(ox - game.ritual.x, oy - game.ritual.y) < 155) { obsCache.set(ck, null); return null; }
+        for (let i = 0; i < game.shrines.length; i++) if (Math.hypot(ox - game.shrines[i].x, oy - game.shrines[i].y) < 130) { obsCache.set(ck, null); return null; }
+        for (let i = 0; i < game.chests.length; i++) if (Math.hypot(ox - game.chests[i].x, oy - game.chests[i].y) < 120) { obsCache.set(ck, null); return null; }
+        if (game.merchant && Math.hypot(ox - game.merchant.x, oy - game.merchant.y) < 115) { obsCache.set(ck, null); return null; }
+        const ob = { x: ox, y: oy, r: 28 + (h % 7), scale: 0.92 + (h % 20) * 0.01 };
+        if (obsCache.size > 400) obsCache.clear();
+        obsCache.set(ck, ob);
+        return ob;
       }
 
       function resolveObstacleCollision(ent, rad) {
@@ -3932,14 +3968,15 @@
           }
         }
 
-        const pwr = getStagePower();
+        const pwr = getStagePower() * getLevelDmgMult();
+        const hpPwr = getStageHpPower() * getLevelHpMult();
         const bDef = BIOME_BOSSES[game.biome.id] || BIOME_BOSSES.forest;
         const idx = Math.min(game.stage - 1, bDef.names.length - 1);
         const bossName = bDef.names[idx] + (game.mode === 'endless' ? ` (${L('DÖNGÜ', 'LOOP')} ${game.stage})` : ` • ${L('AŞAMA', 'STAGE')} ${game.stage}`);
         const bossAccent = bDef.accent[idx] || '#dc2626';
         const bossType = (bDef.types && bDef.types[idx]) || 'dark_lord';
         const bossSprite = (bDef.sprites && bDef.sprites[idx]) || 'boss_darklord';
-        const baseHp = Math.round(7500 * pwr * game.diff.hp);
+        const baseHp = Math.round(10500 * hpPwr * game.diff.hp);
         const baseDmg = Math.round(36 * pwr * game.diff.dmg);
 
         const boss = {
@@ -4337,7 +4374,7 @@
         document.getElementById('cursedAltarTitle').textContent = L('🩸 LANETLİ SUNAK', '🩸 CURSED ALTAR');
         document.getElementById('cursedAltarDesc').textContent = L('Karanlık bir anlaşma seni bekliyor...', 'A dark pact awaits you...');
         document.getElementById('cursedRiskTxt').textContent = L('⚠ RİSK: 30 sn boyunca düşmanlar +%40 daha hızlı ve +%40 daha güçlü!', '⚠ RISK: For 30s, enemies move +40% faster and deal +40% more damage!');
-        document.getElementById('cursedRewardTxt').textContent = L('🎁 ÖDÜL: Anında +5 Kristal ve 1 Garanti EFSANEVİ Yadigâr!', '🎁 REWARD: Instant +5 Crystals & 1 Guaranteed LEGENDARY Relic!');
+        document.getElementById('cursedRewardTxt').textContent = L('🎁 ÖDÜL: Anında +2 Kristal ve 1 Garanti EFSANEVİ Yadigâr!', '🎁 REWARD: Instant +2 Crystals & 1 Guaranteed LEGENDARY Relic!');
         ui.acceptCurseBtn.textContent = L('🩸 LANETİ KABUL ET', '🩸 ACCEPT CURSE');
         ui.refuseCurseBtn.textContent = L('Reddet', 'Refuse');
         ui.cursedAltarScreen.classList.add('active');
@@ -4345,7 +4382,7 @@
       ui.acceptCurseBtn.onclick = () => {
         if (!game) return;
         game.curseTimer = 30;
-        game.runCrystals += 5; save.stats.crystalsEarned += 5;
+        game.runCrystals += 2; save.stats.crystalsEarned += 2;
         const legs = MERCHANT_RELICS.filter(r => r.rarity === 'legendary');
         const relic = legs[Math.floor(Math.random() * legs.length)] || MERCHANT_RELICS[0];
         relic.apply(game.stats, game.player);
@@ -4358,7 +4395,7 @@
           game.cursedAltar = null;
         }
         Sound.play('achieve'); Haptic.pulse('heavy'); addShake(10);
-        showToast(L(`🩸 LANET AKTİF (30s)! +5 Kristal & ${relic.name} kazanıldı!`, `🩸 CURSE ACTIVE (30s)! +5 Crystals & ${relic.name} granted!`));
+        showToast(L(`🩸 LANET AKTİF (30s)! +2 Kristal & ${relic.name} kazanıldı!`, `🩸 CURSE ACTIVE (30s)! +2 Crystals & ${relic.name} granted!`));
         ui.cursedAltarScreen.classList.remove('active');
         game.state = 'playing';
       };
@@ -4605,10 +4642,10 @@
         if (!game.bossSpawned && !game.stageCleared && game.stageElapsed >= game.nextMagnetTime) {
           spawnMagnet(); game.nextMagnetTime = game.stageElapsed + 58;
         }
-        // Biyoma uygun Kristal Kesesi (her 25 saniyede bir!)
+        // Biyoma uygun Kristal Kesesi (her 55 saniyede bir, maks 2!)
         if (!game.stageCleared && game.stageElapsed >= game.nextPouchTime) {
-          game.nextPouchTime = game.stageElapsed + 25;
-          if (game.pouches.length < 5) spawnPouch();
+          game.nextPouchTime = game.stageElapsed + 55;
+          if (game.pouches.length < 2) spawnPouch();
         }
         // Her 1 dakikada bir öldürülen düşmandan geçici güçlendirme küresi düşmesi hazır olsun!
         if (!game.stageCleared && game.elapsed >= game.nextBuffDropTime) {
@@ -4680,9 +4717,9 @@
         if (!game.stageCleared && !game.bounty && game.elapsed >= game.nextBountyTime) {
           game.nextBountyTime = game.elapsed + 58;
           const bPick = Math.floor(Math.random() * 3);
-          if (bPick === 0) game.bounty = { kind: 'kills', cur: 0, target: 35, time: 30, maxTime: 30, title: () => L('Av Görevi', 'Kill Bounty'), desc: () => L('35 düşman öldür', 'Kill 35 enemies'), rewardTxt: () => L('+3 Kristal & +40 Altın', '+3 Crystals & +40 Gold') };
-          else if (bPick === 1) game.bounty = { kind: 'gold', cur: 0, target: 30, time: 35, maxTime: 35, title: () => L('Altın Avı', 'Gold Bounty'), desc: () => L('30 Altın topla', 'Collect 30 Gold'), rewardTxt: () => L('+2 Kristal & +%5 Şans', '+2 Crystals & +5% Luck') };
-          else game.bounty = { kind: 'nohit', cur: 0, target: 20, time: 20, maxTime: 20, title: () => L('Dokunulmaz', 'Untouchable'), desc: () => L('20s hasar alma', 'No damage for 20s'), rewardTxt: () => L('+3 Kristal & Tam Can', '+3 Crystals & Full Heal') };
+          if (bPick === 0) game.bounty = { kind: 'kills', cur: 0, target: 40, time: 30, maxTime: 30, title: () => L('Av Görevi', 'Kill Bounty'), desc: () => L('40 düşman öldür', 'Kill 40 enemies'), rewardTxt: () => L('+1 Kristal & +20 Altın', '+1 Crystal & +20 Gold') };
+          else if (bPick === 1) game.bounty = { kind: 'gold', cur: 0, target: 25, time: 35, maxTime: 35, title: () => L('Altın Avı', 'Gold Bounty'), desc: () => L('25 Altın topla', 'Collect 25 Gold'), rewardTxt: () => L('+1 Kristal & +%4 Şans', '+1 Crystal & +4% Luck') };
+          else game.bounty = { kind: 'nohit', cur: 0, target: 20, time: 20, maxTime: 20, title: () => L('Dokunulmaz', 'Untouchable'), desc: () => L('20s hasar alma', 'No damage for 20s'), rewardTxt: () => L('+1 Kristal & Tam Can', '+1 Crystal & Full Heal') };
           showToast(`🎯 ${game.bounty.title()}: ${game.bounty.desc()}`);
         }
         if (game.bounty) {
@@ -4691,9 +4728,9 @@
           if (bn.kind === 'nohit') bn.cur = bn.maxTime - Math.max(0, bn.time);
           if (bn.cur >= bn.target) {
             Sound.play('achieve'); Haptic.pulse('notify');
-            if (bn.kind === 'kills') { game.runCrystals += 3; save.stats.crystalsEarned += 3; game.gold += 40; }
-            else if (bn.kind === 'gold') { game.runCrystals += 2; save.stats.crystalsEarned += 2; game.stats.luck += 0.05; }
-            else { game.runCrystals += 3; save.stats.crystalsEarned += 3; game.player.hp = game.player.maxHp; }
+            if (bn.kind === 'kills') { game.runCrystals += 1; save.stats.crystalsEarned += 1; game.gold += 20; }
+            else if (bn.kind === 'gold') { game.runCrystals += 1; save.stats.crystalsEarned += 1; game.stats.luck += 0.04; }
+            else { game.runCrystals += 1; save.stats.crystalsEarned += 1; game.player.hp = game.player.maxHp; }
             showToast(`🏆 ${bn.title()} ${L('TAMAMLANDI!', 'COMPLETED!')} (${bn.rewardTxt()})`);
             game.bounty = null;
           } else if (bn.time <= 0) {
@@ -4910,8 +4947,9 @@
           const baseInterval = Math.max(0.12, 0.94 * Math.pow(0.75, effMins)) / (game.diff.spawn * stageSpawnMult);
           const bossSpawnPct = game.stage <= 1 ? 0.20 : (game.stage === 2 ? 0.30 : 0.40);
           const rate = game.bossSpawned ? (baseInterval / bossSpawnPct) : (baseInterval * (isSw ? 0.42 : 1));
-          const baseCap = Math.min(250, Math.round((72 + effMins * 24) * stageSpawnMult * (isSw ? 1.35 : 1)));
-          const cap = game.bossSpawned ? Math.max(18, Math.round(baseCap * bossSpawnPct)) : baseCap;
+          const maxHardCap = isTouchDevice ? 72 : 135;
+          const baseCap = Math.min(maxHardCap, Math.round((56 + effMins * 18) * stageSpawnMult * (isSw ? 1.25 : 1)));
+          const cap = game.bossSpawned ? Math.max(14, Math.round(baseCap * bossSpawnPct)) : baseCap;
           game.spawnTimer -= dt;
           if (game.spawnTimer <= 0 && game.enemies.length < cap) {
             game.spawnTimer = rate;
@@ -5380,8 +5418,10 @@
       let fpsFrames = 0, fpsLast = performance.now(), fpsVal = 60;
 
       function drawEnemySprite(e) {
-        ctx.fillStyle = 'rgba(0,0,0,0.48)';
-        ctx.beginPath(); ctx.ellipse(e.x, e.y + e.r * 0.72, e.r * 0.95, e.r * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+        if (e.isBoss || e.isMiniBoss || game.enemies.length < 55) {
+          ctx.fillStyle = 'rgba(0,0,0,0.44)';
+          ctx.fillRect(e.x - e.r * 0.78, e.y + e.r * 0.56, e.r * 1.56, e.r * 0.34);
+        }
         const bob = Math.sin(e.phase || 0) * 1.5;
         ctx.save(); ctx.translate(e.x, e.y + bob);
 
@@ -5459,7 +5499,7 @@
           : e.shape === 'imp' ? 'enemy_imp'
           : e.shape === 'knight' ? 'enemy_knight'
           : e.shape === 'spider' ? 'enemy_spider' : null;
-        const eSp = spKey ? ART.sprites[spKey] : null;
+        const eSp = spKey ? (ART.smallSprites[spKey] || ART.sprites[spKey]) : null;
         if (imgReady(eSp)) {
           const sz = e.r * 2.75;
           if (game.player.x < e.x) ctx.scale(-1, 1);
@@ -6110,12 +6150,12 @@
           if (m.x < minX || m.x > maxX || m.y < minY || m.y > maxY) continue;
           ctx.fillStyle = b.fog; ctx.beginPath(); ctx.arc(m.x, m.y, m.r * 4, 0, Math.PI * 2); ctx.fill();
         }
-        ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+        ctx.textAlign = 'center'; ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(0,0,0,0.75)';
         for (let i = 0; i < game.floatingTexts.length; i++) {
           const ft = game.floatingTexts[i];
           ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
           ctx.font = `800 ${ft.size}px Inter, sans-serif`;
-          ctx.strokeText(ft.text, ft.x, ft.y);
+          if (ft.size >= 15) ctx.strokeText(ft.text, ft.x, ft.y);
           ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y);
         }
         ctx.globalAlpha = 1;
